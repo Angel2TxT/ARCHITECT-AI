@@ -22,7 +22,7 @@ COLOR_HEADER_BG = (24, 24, 27)
 
 def company_profile() -> dict[str, str]:
     base = (os.getenv("APP_BASE_URL") or "http://localhost:8000").rstrip("/")
-    email = (os.getenv("MAIL_FROM_ADDRESS") or os.getenv("ADMIN_EMAIL") or "contacto@architect.local").strip()
+    email = (os.getenv("MAIL_FROM_ADDRESS") or os.getenv("ADMIN_EMAIL") or "architectempre@gmail.com").strip()
     host = base.replace("https://", "").replace("http://", "").split("/")[0]
     # Evitar URLs temporales de tunel en documentos oficiales
     if "trycloudflare.com" in host or host.startswith("localhost") or host.startswith("127."):

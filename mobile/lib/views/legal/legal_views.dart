@@ -87,7 +87,7 @@ class TermsOfServiceView extends StatelessWidget {
         _LegalSectionData(
           title: '12. Contacto',
           body:
-              'Para dudas sobre estos términos: canal de ayuda / soporte dentro de ARCHITECT o el administrador del despliegue.',
+              'Para dudas sobre estos términos: canal de ayuda / soporte dentro de ARCHITECT o escribe a architectempre@gmail.com.',
         ),
       ],
     );
@@ -109,7 +109,7 @@ class PrivacyPolicyView extends StatelessWidget {
         _LegalSectionData(
           title: '1. Responsable',
           body:
-              'El tratamiento de datos se realiza en el contexto del proyecto ARCHITECT. Para solicitudes relacionadas con privacidad puedes escribir al correo configurado como remitente del servicio (contacto del administrador del despliegue).',
+              'El tratamiento de datos se realiza en el contexto del proyecto ARCHITECT. Para solicitudes relacionadas con privacidad puedes escribir a architectempre@gmail.com.',
         ),
         _LegalSectionData(
           title: '2. Datos que recopilamos',
@@ -182,7 +182,7 @@ class PrivacyPolicyView extends StatelessWidget {
         _LegalSectionData(
           title: '12. Contacto',
           body:
-              'Para dudas sobre privacidad o ejercicio de derechos: usa el canal de ayuda / soporte dentro de ARCHITECT o el correo del administrador del proyecto.',
+              'Para dudas sobre privacidad o ejercicio de derechos: usa el canal de ayuda / soporte dentro de ARCHITECT o escribe a architectempre@gmail.com.',
         ),
       ],
     );

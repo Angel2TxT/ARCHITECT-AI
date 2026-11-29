@@ -19,7 +19,7 @@ CHIAPAS_BOUNDS = {
 
 NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_REVERSE = "https://nominatim.openstreetmap.org/reverse"
-USER_AGENT = "ARCHITECT-HomeProjects/1.0 (proyecto-escolar; contacto@architect.local)"
+USER_AGENT = "ARCHITECT-HomeProjects/1.0 (proyecto-escolar; architectempre@gmail.com)"
 
 
 def in_chiapas(lat: float, lon: float, *, slack: float = 0.15) -> bool:
