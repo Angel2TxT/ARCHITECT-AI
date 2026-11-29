@@ -5,6 +5,7 @@ import 'package:movil_architect/core/network/api_client.dart';
 import 'package:movil_architect/core/storage/secure_storage_service.dart';
 import 'package:movil_architect/core/storage/settings_storage.dart';
 import 'package:movil_architect/core/theme/theme_service.dart';
+import 'package:movil_architect/core/utils/chat_attachment_cache.dart';
 import 'package:movil_architect/services/auth_service.dart';
 import 'package:movil_architect/services/billing_service.dart';
 import 'package:movil_architect/services/guest_service.dart';
@@ -50,6 +51,7 @@ class AppServices {
       storage: FileStorage('${dir.path}/cookies'),
     );
     apiClient.dio.interceptors.insert(0, CookieManager(cookieJar));
+    apiClient.attachCookieJar(cookieJar);
 
     authService = AuthService(
       apiClient: apiClient,
@@ -67,6 +69,10 @@ class AppServices {
     authService.attachPush(pushNotificationService);
 
     apiClient.onUnauthorized = authService.handleUnauthorized;
+    apiClient.onServerOriginChanged = () async {
+      authService.handleUnauthorized();
+      await ChatAttachmentCache.instance.clear();
+    };
 
     await apiClient.refreshBaseUrl();
     await themeService.init(settingsStorage);

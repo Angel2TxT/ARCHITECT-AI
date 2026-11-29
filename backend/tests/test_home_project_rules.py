@@ -54,7 +54,7 @@ class PermissionsTests(unittest.TestCase):
     def test_viewer_permissions(self):
         perms = _permissions_for_role("viewer")
         self.assertTrue(perms["can_view"])
-        self.assertTrue(perms["can_rename_project"])
+        self.assertFalse(perms["can_rename_project"])
         self.assertFalse(perms["can_edit"])
         self.assertFalse(perms["can_review"])
         self.assertFalse(perms["can_manage_team"])

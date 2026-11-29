@@ -24,12 +24,13 @@ def test_get_project_budget_defaults(monkeypatch):
     user = DummyUser()
     project = DummyProject()
 
-    def mock_require_access(db, u, pid):
-        return project, "owner"
-
+    monkeypatch.setattr(
+        "services.home_project_service.get_home_project",
+        lambda db, uid, pid: project,
+    )
     monkeypatch.setattr(
         "services.home_project_service._require_project_access",
-        mock_require_access,
+        lambda db, proj, uid, min_role="viewer": "owner",
     )
 
     budget = get_project_budget(MagicMock(), user, "proj-123")
@@ -44,12 +45,13 @@ def test_update_project_budget(monkeypatch):
     user = DummyUser()
     project = DummyProject()
 
-    def mock_require_access(db, u, pid):
-        return project, "owner"
-
+    monkeypatch.setattr(
+        "services.home_project_service.get_home_project",
+        lambda db, uid, pid: project,
+    )
     monkeypatch.setattr(
         "services.home_project_service._require_project_access",
-        mock_require_access,
+        lambda db, proj, uid, min_role="viewer": "owner",
     )
     monkeypatch.setattr("services.home_project_service._log_event", lambda *args, **kwargs: None)
 

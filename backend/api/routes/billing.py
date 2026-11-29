@@ -27,6 +27,7 @@ from services.billing_checkout_service import (
     start_billing_portal,
     start_checkout,
 )
+from services.rate_limit_service import enforce_rate_limit
 from services.billing_receipt_service import (
     export_user_receipts_zip,
     list_user_receipts,
@@ -91,10 +92,20 @@ def my_subscription(
 @router.post("/checkout")
 def create_checkout(
     body: CheckoutStartRequest,
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ):
     """Inicia checkout para planes de pago; el plan gratis se activa al instante."""
+    enforce_rate_limit(
+        request,
+        scope="billing_checkout",
+        env_var="RATE_LIMIT_CHECKOUT",
+        default_limit=10,
+        default_window=60,
+        subject=f"user:{user.id}",
+        db=db,
+    )
     return start_checkout(
         db,
         user,
@@ -106,28 +117,57 @@ def create_checkout(
 @router.get("/checkout/session")
 def get_checkout_session(
     token: str,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ):
     """Vista previa de la sesión (pasarela demo) sin exponer datos sensibles."""
+    enforce_rate_limit(
+        request,
+        scope="billing_checkout_session",
+        env_var="RATE_LIMIT_CHECKOUT",
+        default_limit=20,
+        default_window=60,
+        db=db,
+    )
     return checkout_session_preview(db, token)
 
 
 @router.post("/checkout/complete")
 def finish_demo_checkout(
     body: CheckoutCompleteRequest,
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ):
     """Confirma pago en modo demo tras la pasarela simulada."""
+    enforce_rate_limit(
+        request,
+        scope="billing_checkout_complete",
+        env_var="RATE_LIMIT_CHECKOUT",
+        default_limit=10,
+        default_window=60,
+        subject=f"user:{user.id}",
+        db=db,
+    )
     return complete_demo_checkout(db, user, body.session_token)
 
 
 @router.get("/checkout/stripe/complete")
 def finish_stripe_checkout(
     session_id: str,
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ):
+    enforce_rate_limit(
+        request,
+        scope="billing_stripe_complete",
+        env_var="RATE_LIMIT_CHECKOUT",
+        default_limit=10,
+        default_window=60,
+        subject=f"user:{user.id}",
+        db=db,
+    )
     return complete_stripe_checkout(db, session_id, user=user)
 
 

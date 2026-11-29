@@ -16,6 +16,7 @@ from api.server import app
 from db.database import Base, get_db
 from db.models import EmailVerificationCode, Plan, User
 from services.auth_service import create_access_token
+from services.rate_limit_service import reset_memory_limits
 from services.user_oauth_service import find_or_create_google_user
 
 
@@ -64,6 +65,9 @@ class EmailVerificationTests(unittest.TestCase):
     def tearDownClass(cls) -> None:
         app.dependency_overrides.clear()
         cls.engine.dispose()
+
+    def setUp(self) -> None:
+        reset_memory_limits()
 
     def _register_and_capture_code(self, email: str, full_name: str = "Ana Prueba") -> tuple[dict, str]:
         sent: list[dict] = []
@@ -254,6 +258,15 @@ class EmailVerificationTests(unittest.TestCase):
         new_email = "verif.fixed@example.com"
         _, old_code = self._register_and_capture_code(old_email)
 
+        missing_pw = self.client.post(
+            "/api/auth/update-unverified-email",
+            json={
+                "current_email": old_email,
+                "new_email": new_email,
+            },
+        )
+        self.assertEqual(missing_pw.status_code, 422, missing_pw.text)
+
         bad_pw = self.client.post(
             "/api/auth/update-unverified-email",
             json={
@@ -274,6 +287,7 @@ class EmailVerificationTests(unittest.TestCase):
                 json={
                     "current_email": old_email,
                     "new_email": new_email,
+                    "password": "Password123!",
                 },
             )
         self.assertEqual(ok_update.status_code, 200, ok_update.text)

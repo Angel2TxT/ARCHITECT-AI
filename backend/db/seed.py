@@ -157,11 +157,18 @@ def seed_plans(db: Session) -> None:
     db.commit()
 
 
+_INSECURE_ADMIN_PASSWORDS = frozenset({"admin123", "admin", "password", "123456", "12345678"})
+
+
 def seed_admin(db: Session) -> None:
     email = os.getenv("ADMIN_EMAIL", "admin@planoia.com").strip().lower()
-    password = os.getenv("ADMIN_PASSWORD", "admin123")
+    password = os.getenv("ADMIN_PASSWORD", "").strip()
     user = db.query(User).filter(User.email == email).first()
     if not user:
+        if len(password) < 10 or password.lower() in _INSECURE_ADMIN_PASSWORDS:
+            raise RuntimeError(
+                "Configura ADMIN_PASSWORD (mínimo 10 caracteres, sin valores por defecto) antes de crear el administrador."
+            )
         user = User(
             email=email,
             password_hash=hash_password(password),

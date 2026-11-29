@@ -162,12 +162,19 @@ def generate_sql() -> str:
         "id", "email", "password_hash", "full_name", "role", "is_active",
         "created_at", "updated_at", "oauth_provider", "oauth_subject", "avatar_url"
     ]
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@architect.local").strip().lower()
+    admin_pw = os.getenv("ADMIN_PASSWORD", "").strip()
+    if len(admin_pw) < 10 or admin_pw.lower() in {"admin123", "admin", "password"}:
+        raise RuntimeError(
+            "Configura ADMIN_PASSWORD (mínimo 10 caracteres, no usar valores por defecto) para generar el dump SQL."
+        )
+    demo_pw = os.getenv("SEED_DEMO_PASSWORD", "").strip() or os.urandom(16).hex()
     users_data = [
-        (1, "admin@architect.local", hash_password("admin123"), "Administrador del Sistema", "admin", True),
-        (2, "lopeztrujilloxd@gmail.com", hash_password("password123"), "Angel Emmanuel Trujillo Lopez", "user", True),
-        (3, "arq.morales@architect.local", hash_password("Colaborador123!"), "Arq. Ana Morales", "user", True),
-        (4, "ing.ruiz@architect.local", hash_password("Colaborador123!"), "Ing. Carlos Ruiz", "user", True),
-        (5, "residente.vega@architect.local", hash_password("Colaborador123!"), "Arq. Roberto Vega", "user", True),
+        (1, admin_email, hash_password(admin_pw), "Administrador del Sistema", "admin", True),
+        (2, "lopeztrujilloxd@gmail.com", hash_password(demo_pw), "Angel Emmanuel Trujillo Lopez", "user", True),
+        (3, "arq.morales@architect.local", hash_password(demo_pw), "Arq. Ana Morales", "user", True),
+        (4, "ing.ruiz@architect.local", hash_password(demo_pw), "Ing. Carlos Ruiz", "user", True),
+        (5, "residente.vega@architect.local", hash_password(demo_pw), "Arq. Roberto Vega", "user", True),
     ]
     now = datetime(2026, 8, 1, 10, 0, 0)
     for u_id, email, pwd_hash, full_name, role, active in users_data:

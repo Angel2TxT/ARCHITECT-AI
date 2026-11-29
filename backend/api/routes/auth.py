@@ -31,6 +31,7 @@ from db.database import get_db
 from db.models import Plan, Subscription, SubscriptionStatus, User, UserRole
 from services.account_service import change_password, delete_own_account, update_profile
 from services.auth_service import create_access_token, hash_password, verify_password
+from services.rate_limit_service import enforce_rate_limit
 from services.avatar_service import delete_user_avatar, save_user_avatar
 from services.google_oauth_service import (
     app_frontend_base,
@@ -89,7 +90,17 @@ def _auth_response(db: Session, user: User) -> AuthResponse:
 
 
 @router.post("/register", response_model=AuthResponse)
-def register(body: RegisterRequest, db: Annotated[Session, Depends(get_db)]):
+def register(body: RegisterRequest, request: Request, db: Annotated[Session, Depends(get_db)]):
+    enforce_rate_limit(
+        request,
+        scope="auth_register",
+        env_var="RATE_LIMIT_REGISTER",
+        default_limit=5,
+        default_window=300,
+        subject=body.email,
+        db=db,
+        message="Demasiados intentos de registro.",
+    )
     try:
         email = body.email.strip().lower()
         existing = db.query(User).filter(User.email == email).first()
@@ -144,7 +155,17 @@ def register(body: RegisterRequest, db: Annotated[Session, Depends(get_db)]):
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(body: LoginRequest, db: Annotated[Session, Depends(get_db)]):
+def login(body: LoginRequest, request: Request, db: Annotated[Session, Depends(get_db)]):
+    enforce_rate_limit(
+        request,
+        scope="auth_login",
+        env_var="RATE_LIMIT_LOGIN",
+        default_limit=10,
+        default_window=60,
+        subject=body.email,
+        db=db,
+        message="Demasiados intentos de inicio de sesión.",
+    )
     try:
         email = body.email.strip().lower()
         user = db.query(User).filter(User.email == email).first()
@@ -178,15 +199,33 @@ def login(body: LoginRequest, db: Annotated[Session, Depends(get_db)]):
 
 
 @router.post("/verify-email", response_model=AuthResponse)
-def verify_email(body: VerifyEmailRequest, db: Annotated[Session, Depends(get_db)]):
+def verify_email(body: VerifyEmailRequest, request: Request, db: Annotated[Session, Depends(get_db)]):
+    enforce_rate_limit(
+        request,
+        scope="auth_verify",
+        env_var="RATE_LIMIT_VERIFICATION",
+        default_limit=10,
+        default_window=300,
+        subject=body.email,
+        db=db,
+    )
     user = verify_email_code(db, email=body.email, code=body.code)
     return _auth_response(db, user)
 
 
 @router.post("/resend-verification")
 def resend_verification(
-    body: ResendVerificationRequest, db: Annotated[Session, Depends(get_db)]
+    body: ResendVerificationRequest, request: Request, db: Annotated[Session, Depends(get_db)]
 ):
+    enforce_rate_limit(
+        request,
+        scope="auth_resend",
+        env_var="RATE_LIMIT_VERIFICATION",
+        default_limit=10,
+        default_window=300,
+        subject=body.email,
+        db=db,
+    )
     user = db.query(User).filter(User.email == body.email).first()
     if not user:
         raise HTTPException(404, "Usuario no encontrado")
@@ -196,8 +235,17 @@ def resend_verification(
 
 @router.post("/update-unverified-email")
 def update_unverified_email_route(
-    body: UpdateUnverifiedEmailRequest, db: Annotated[Session, Depends(get_db)]
+    body: UpdateUnverifiedEmailRequest, request: Request, db: Annotated[Session, Depends(get_db)]
 ):
+    enforce_rate_limit(
+        request,
+        scope="auth_update_unverified",
+        env_var="RATE_LIMIT_VERIFICATION",
+        default_limit=10,
+        default_window=300,
+        subject=body.current_email,
+        db=db,
+    )
     user = update_unverified_email(
         db,
         current_email=body.current_email,
@@ -215,8 +263,17 @@ def update_unverified_email_route(
 
 @router.get("/verification-status")
 def verification_status_route(
-    email: str, db: Annotated[Session, Depends(get_db)]
+    email: str, request: Request, db: Annotated[Session, Depends(get_db)]
 ):
+    enforce_rate_limit(
+        request,
+        scope="auth_verif_status",
+        env_var="RATE_LIMIT_VERIFICATION",
+        default_limit=20,
+        default_window=60,
+        subject=email,
+        db=db,
+    )
     return get_verification_status(db, email=email)
 
 
@@ -392,9 +449,20 @@ def remove_avatar(
 @router.post("/forgot-password")
 def forgot_password(
     body: ForgotPasswordRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ):
     """Envía enlace de recuperación al correo (cuentas con contraseña local)."""
+    enforce_rate_limit(
+        request,
+        scope="auth_forgot_password",
+        env_var="RATE_LIMIT_PASSWORD_RESET",
+        default_limit=5,
+        default_window=300,
+        subject=body.email,
+        db=db,
+        message="Demasiadas solicitudes de recuperación de contraseña.",
+    )
     try:
         return request_password_reset(db, body.email)
     except HTTPException:
@@ -404,8 +472,18 @@ def forgot_password(
 
 
 @router.get("/reset-password/validate")
-def reset_password_validate(token: str, db: Annotated[Session, Depends(get_db)]):
+def reset_password_validate(
+    token: str, request: Request, db: Annotated[Session, Depends(get_db)]
+):
     """Comprueba si el token del enlace sigue siendo válido."""
+    enforce_rate_limit(
+        request,
+        scope="auth_reset_validate",
+        env_var="RATE_LIMIT_PASSWORD_RESET",
+        default_limit=10,
+        default_window=300,
+        db=db,
+    )
     try:
         return validate_reset_token(db, token)
     except HTTPException:
@@ -415,8 +493,18 @@ def reset_password_validate(token: str, db: Annotated[Session, Depends(get_db)])
 
 
 @router.post("/reset-password")
-def reset_password(body: ResetPasswordRequest, db: Annotated[Session, Depends(get_db)]):
+def reset_password(
+    body: ResetPasswordRequest, request: Request, db: Annotated[Session, Depends(get_db)]
+):
     """Establece nueva contraseña con token del correo."""
+    enforce_rate_limit(
+        request,
+        scope="auth_reset_password",
+        env_var="RATE_LIMIT_PASSWORD_RESET",
+        default_limit=5,
+        default_window=300,
+        db=db,
+    )
     try:
         return reset_password_with_token(db, body.token, body.password)
     except HTTPException:

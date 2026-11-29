@@ -12,12 +12,16 @@ class FakeAuthService implements AuthService {
   bool logoutCalled = false;
   UserModel? updatedUser;
   SubscriptionModel? updatedSubscription;
+  String? pendingEmail;
 
   @override
   void Function()? onSessionExpired;
 
   @override
   Future<bool> hasToken() async => tokenExists;
+
+  @override
+  Future<String?> pendingVerificationEmail() async => pendingEmail;
 
   @override
   Future<void> logout() async {

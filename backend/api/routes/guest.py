@@ -25,15 +25,17 @@ from services.cad_service import (
 from services.architect_ai_service import architect_ai_status
 from services.knowledge_service import get_document_catalog, knowledge_stats
 from services.guest_trial_service import (
-    assert_guest_can_analyze,
-    assert_guest_can_ask,
+    MAX_FILE_MB,
     get_guest_id,
     get_or_create_guest,
     guest_trial_payload,
-    record_guest_analysis,
-    record_guest_ask,
+    release_guest_analysis,
+    release_guest_ask,
+    reserve_guest_analysis,
+    reserve_guest_ask,
 )
 from services.qa_service import answer_construction_question
+from services.rate_limit_service import enforce_rate_limit
 
 router = APIRouter(prefix="/api/guest", tags=["guest"])
 
@@ -61,12 +63,37 @@ def _guest_work_dir(guest_id: str) -> Path:
     return d
 
 
+async def _read_upload_limited(file: UploadFile, max_bytes: int) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                413,
+                f"En la prueba gratuita el archivo máximo es {MAX_FILE_MB} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 @router.get("/status")
 def guest_status(
     request: Request,
     response: Response,
     db: Annotated[Session, Depends(get_db)],
 ):
+    enforce_rate_limit(
+        request,
+        scope="guest_status",
+        env_var="RATE_LIMIT_GUEST",
+        default_limit=30,
+        default_window=60,
+        db=db,
+    )
     guest_id = get_guest_id(request, response)
     row = get_or_create_guest(db, guest_id)
     db.commit()
@@ -90,18 +117,27 @@ async def guest_analyze(
     message: str = Form(""),
     jurisdiction: str = Form(""),
 ):
+    enforce_rate_limit(
+        request,
+        scope="guest_analyze",
+        env_var="RATE_LIMIT_GUEST",
+        default_limit=15,
+        default_window=60,
+        db=db,
+    )
     guest_id = get_guest_id(request, response)
-    content = await file.read()
     filename = file.filename or "plano.png"
     if not is_supported_filename(filename):
         raise HTTPException(400, "Formato no soportado. Usa PNG, JPG, WEBP, TIFF, PDF, DXF o DWG.")
 
-    assert_guest_can_analyze(db, guest_id, len(content))
+    content = await _read_upload_limited(file, MAX_FILE_MB * 1024 * 1024)
+    trial = reserve_guest_analysis(db, guest_id, len(content), request=request)
     wpath = _guest_weights()
 
     try:
         prepared = await prepare_upload_async(content, filename, _guest_work_dir(guest_id))
     except CadConversionError as exc:
+        release_guest_analysis(db, guest_id)
         raise HTTPException(400, str(exc)) from exc
 
     use_auto = auto_calibrate.strip().lower() not in ("0", "false", "no", "off")
@@ -117,6 +153,7 @@ async def guest_analyze(
             jurisdiction=jurisdiction.strip() or None,
         )
     except Exception as exc:
+        release_guest_analysis(db, guest_id)
         raise HTTPException(500, str(exc)) from exc
 
     if prepared.conversion_note:
@@ -126,7 +163,6 @@ async def guest_analyze(
     result["user_message"] = message
 
     assistant_content = _build_assistant_content(result, prepared)
-    trial = record_guest_analysis(db, guest_id)
 
     out = {**result, **assistant_content}
     out["guest_trial"] = trial
@@ -141,14 +177,25 @@ async def guest_ask(
     db: Annotated[Session, Depends(get_db)],
     message: str = Form(...),
 ):
+    enforce_rate_limit(
+        request,
+        scope="guest_ask",
+        env_var="RATE_LIMIT_GUEST",
+        default_limit=15,
+        default_window=60,
+        db=db,
+    )
     guest_id = get_guest_id(request, response)
     q = (message or "").strip()
     if len(q) < 3:
         raise HTTPException(400, "Escribe tu pregunta (mínimo 3 caracteres).")
 
-    assert_guest_can_ask(db, guest_id)
-    result = answer_construction_question(q)
-    trial = record_guest_ask(db, guest_id)
+    trial = reserve_guest_ask(db, guest_id, request=request)
+    try:
+        result = answer_construction_question(q)
+    except Exception as exc:
+        release_guest_ask(db, guest_id)
+        raise HTTPException(500, str(exc)) from exc
     result["guest_trial"] = trial
     result["guest"] = True
     return result
@@ -158,13 +205,22 @@ async def guest_ask(
 async def guest_preview(
     request: Request,
     response: Response,
+    db: Annotated[Session, Depends(get_db)],
     file: UploadFile = File(...),
 ):
+    enforce_rate_limit(
+        request,
+        scope="guest_preview",
+        env_var="RATE_LIMIT_GUEST",
+        default_limit=15,
+        default_window=60,
+        db=db,
+    )
     get_guest_id(request, response)
-    content = await file.read()
     filename = file.filename or "plano.png"
     if not is_supported_filename(filename):
         raise HTTPException(400, "Formato no soportado. Usa PNG, JPG, WEBP, TIFF, PDF, DXF o DWG.")
+    content = await _read_upload_limited(file, MAX_FILE_MB * 1024 * 1024)
 
     mime_map = {
         ".png": "image/png",

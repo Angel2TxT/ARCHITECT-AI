@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:movil_architect/core/app_services.dart';
 import 'package:movil_architect/core/config/app_config.dart';
@@ -57,6 +58,21 @@ class SettingsController extends ChangeNotifier {
     _notify();
   }
 
+  String? _validateServerUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      return 'Ingresa una URL válida.';
+    }
+    final scheme = uri.scheme.toLowerCase();
+    if (kReleaseMode && scheme != 'https') {
+      return 'En producción solo se permiten servidores HTTPS.';
+    }
+    if (scheme != 'http' && scheme != 'https') {
+      return 'Solo se permiten URLs HTTP o HTTPS.';
+    }
+    return null;
+  }
+
   Future<bool> save() async {
     if (_disposed) return false;
     final raw = urlController.text.trim();
@@ -67,6 +83,12 @@ class SettingsController extends ChangeNotifier {
     }
 
     final normalized = AppConfig.resolveForPlatform(raw);
+    final urlError = _validateServerUrl(normalized);
+    if (urlError != null) {
+      _errorMessage = urlError;
+      _notify();
+      return false;
+    }
 
     _isLoading = true;
     _errorMessage = null;
@@ -74,14 +96,14 @@ class SettingsController extends ChangeNotifier {
     _notify();
 
     try {
-      await _apiClient.setBaseUrl(normalized);
-      if (!_disposed) {
-        urlController.text = normalized;
-      }
-      final health = await _mobileApiService.health();
+      final health = await _mobileApiService.probeHealth(normalized);
       if (!health.ok) {
         _errorMessage = 'La URL respondió pero el servicio no está listo.';
         return false;
+      }
+      await _apiClient.setBaseUrl(normalized);
+      if (!_disposed) {
+        urlController.text = normalized;
       }
       _successMessage = 'Servidor configurado correctamente.';
       return !_disposed;
@@ -106,15 +128,21 @@ class SettingsController extends ChangeNotifier {
       return;
     }
 
+    final resolved = AppConfig.resolveForPlatform(raw);
+    final urlError = _validateServerUrl(resolved);
+    if (urlError != null) {
+      _errorMessage = urlError;
+      _notify();
+      return;
+    }
+
     _isTesting = true;
     _errorMessage = null;
     _successMessage = null;
     _notify();
 
     try {
-      final resolved = AppConfig.resolveForPlatform(raw);
-      _apiClient.applyBaseUrl(resolved);
-      final health = await _mobileApiService.health();
+      final health = await _mobileApiService.probeHealth(resolved);
       _successMessage = health.ok
           ? (health.version.isNotEmpty
               ? 'Conexión exitosa (${health.version})'
@@ -128,7 +156,6 @@ class SettingsController extends ChangeNotifier {
     } catch (_) {
       _errorMessage = 'No se pudo conectar al servidor.';
     } finally {
-      await _apiClient.refreshBaseUrl();
       _isTesting = false;
       _notify();
     }

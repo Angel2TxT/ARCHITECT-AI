@@ -314,6 +314,24 @@ def get_user_subscription(db: Session, user: User) -> Subscription | None:
 def ensure_subscription(db: Session, user: User) -> Subscription:
     sub = get_user_subscription(db, user)
     if sub:
+        now = datetime.utcnow()
+        is_expired = sub.current_period_end is not None and sub.current_period_end < now
+        is_inactive_paid = is_paid_plan(sub.plan) and (
+            sub.status in (SubscriptionStatus.canceled, SubscriptionStatus.past_due)
+            or is_expired
+        )
+        if is_inactive_paid:
+            free = db.query(Plan).filter(Plan.slug == "free").first()
+            if free:
+                start, end = _period_bounds(now)
+                sub.plan_id = free.id
+                sub.plan = free
+                sub.status = SubscriptionStatus.active
+                sub.current_period_start = start
+                sub.current_period_end = end
+                db.commit()
+                db.refresh(sub)
+                sub.plan = free
         return sub
     free = db.query(Plan).filter(Plan.slug == "free").first()
     if not free:

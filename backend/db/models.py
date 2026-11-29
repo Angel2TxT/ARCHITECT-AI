@@ -857,3 +857,27 @@ class UserDeviceToken(Base):
     )
 
     user: Mapped[User] = relationship(back_populates="device_tokens")
+
+
+class RateLimitBucket(Base):
+    """Contadores de rate limiting compartidos entre workers."""
+
+    __tablename__ = "rate_limit_buckets"
+
+    bucket_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window_start: Mapped[int] = mapped_column(Integer, index=True)
+    count: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class ConsumedCheckoutToken(Base):
+    """Registro de jti consumidos en checkout demo para evitar replay."""
+
+    __tablename__ = "consumed_checkout_tokens"
+
+    jti: Mapped[str] = mapped_column(String(128), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    consumed_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )

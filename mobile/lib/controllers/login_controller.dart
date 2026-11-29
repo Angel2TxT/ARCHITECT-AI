@@ -10,12 +10,8 @@ class LoginController extends ChangeNotifier {
 
   final AuthService _authService;
 
-  final TextEditingController emailController = TextEditingController(
-    text: 'admin@architect.local',
-  );
-  final TextEditingController passwordController = TextEditingController(
-    text: 'admin123',
-  );
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _isLoading = false;

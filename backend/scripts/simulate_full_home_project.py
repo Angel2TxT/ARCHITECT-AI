@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import sys
 import zipfile
 from pathlib import Path
@@ -463,9 +464,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--email", required=True)
     ap.add_argument("--password", required=True)
-    ap.add_argument("--admin-email", default="admin@architect.local")
-    ap.add_argument("--admin-password", default="admin123")
+    ap.add_argument("--admin-email", default=os.getenv("ADMIN_EMAIL", "admin@architect.local"))
+    ap.add_argument("--admin-password", default=os.getenv("ADMIN_PASSWORD", ""))
     args = ap.parse_args()
+    if not args.admin_password:
+        ap.error("Debes proporcionar --admin-password o definir ADMIN_PASSWORD en el entorno.")
 
     print("1) Login propietario…")
     owner_token, owner_auth = login(args.email, args.password)

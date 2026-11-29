@@ -17,6 +17,25 @@ class ChatAttachmentCache {
   Future<Directory>? _annotatedDirFuture;
   Future<Directory>? _userDirFuture;
 
+  Future<void> clear() async {
+    _byFilename.clear();
+    _byAnalysisId.clear();
+    _lastUserUpload = null;
+    _annotatedDirFuture = null;
+    _userDirFuture = null;
+    try {
+      final support = await getApplicationSupportDirectory();
+      for (final folder in const ['annotated_plans', 'user_plan_uploads']) {
+        final dir = Directory('${support.path}/$folder');
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      }
+    } catch (_) {
+      // En tests sin canal nativo de path_provider, basta con limpiar RAM.
+    }
+  }
+
   Future<Directory> _annotatedDir() {
     return _annotatedDirFuture ??= () async {
       final support = await getApplicationSupportDirectory();

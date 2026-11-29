@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import secrets
 import uuid
@@ -660,19 +661,7 @@ def update_home_project(
     clear_coordinates: bool = False,
 ) -> HomeProject:
     project = get_home_project(db, user.id, project_id)
-    is_only_rename = (
-        name is not None
-        and client_name is None
-        and location is None
-        and latitude is None
-        and longitude is None
-        and description is None
-        and status is None
-        and metadata is None
-        and not clear_coordinates
-    )
-    min_role = "viewer" if is_only_rename else "editor"
-    _require_project_access(db, project, user.id, min_role=min_role)
+    _require_project_access(db, project, user.id, min_role="editor")
     if name is not None:
         name = name.strip()
         if len(name) < 2:
@@ -1225,7 +1214,7 @@ def _permissions_for_role(role: str | None) -> dict[str, bool]:
     return {
         "can_view": is_member,
         "can_edit": is_editor,
-        "can_rename_project": is_member,
+        "can_rename_project": is_editor,
         "can_review": is_editor,
         "can_comment": is_editor,
         "can_upload": is_editor,
@@ -2349,6 +2338,14 @@ def remove_project_member(
     removed_role = row.role.value
     removed_email = removed_user.email if removed_user else None
     db.delete(row)
+    (
+        db.query(HomeProjectSection)
+        .filter(
+            HomeProjectSection.project_id == project.id,
+            HomeProjectSection.assigned_to_user_id == member_user_id,
+        )
+        .update({"assigned_to_user_id": None})
+    )
     project.updated_at = datetime.utcnow()
     db.commit()
     _log_event(
@@ -2361,6 +2358,7 @@ def remove_project_member(
             "role": removed_role,
         },
     )
+    db.commit()
 
 
 def leave_project(db: Session, user: User, project_id: str) -> None:
@@ -2533,14 +2531,7 @@ def delete_stage_document(
     if not doc:
         raise HTTPException(404, "Documento no encontrado")
     section_id = doc.section_id
-    path = Path(doc.stored_path)
-    if path.is_file():
-        try:
-            path.unlink()
-        except OSError:
-            pass
-    db.delete(doc)
-    db.flush()
+    section = None
     if section_id:
         section = (
             db.query(HomeProjectSection)
@@ -2552,19 +2543,33 @@ def delete_stage_document(
         )
         if section:
             _require_unassigned_section_owner(section, actor_role)
-            remaining = (
-                db.query(HomeProjectDocument)
-                .filter(
-                    HomeProjectDocument.project_id == project.id,
-                    HomeProjectDocument.section_id == section_id,
-                )
-                .count()
+    path = Path(doc.stored_path)
+    db.delete(doc)
+    db.flush()
+    if section is not None:
+        remaining = (
+            db.query(HomeProjectDocument)
+            .filter(
+                HomeProjectDocument.project_id == project.id,
+                HomeProjectDocument.section_id == section_id,
             )
-            if remaining == 0:
-                section.status = HomeProjectSectionStatus.pending
-                section.updated_at = datetime.utcnow()
+            .count()
+        )
+        if remaining == 0:
+            section.status = HomeProjectSectionStatus.pending
+            section.updated_at = datetime.utcnow()
     project.updated_at = datetime.utcnow()
     db.commit()
+    if path.is_file():
+        try:
+            path.unlink()
+        except OSError as exc:
+            logging.getLogger(__name__).warning(
+                "No se pudo eliminar archivo físico %s tras commit de documento %s: %s",
+                path,
+                document_id,
+                exc,
+            )
     _log_event(
         db,
         project=project,
@@ -2797,7 +2802,8 @@ def catalog_payload() -> list[dict]:
 
 
 def get_project_budget(db: Session, user: User, project_id: str) -> dict:
-    project, my_role = _require_project_access(db, user, project_id)
+    project = get_home_project(db, user.id, project_id)
+    my_role = _require_project_access(db, project, user.id, min_role="viewer")
     meta = project.metadata_json or {}
     budget = meta.get("budget") or {}
 
@@ -2848,9 +2854,8 @@ def get_project_budget(db: Session, user: User, project_id: str) -> dict:
 
 
 def update_project_budget(db: Session, user: User, project_id: str, payload: dict) -> dict:
-    project, my_role = _require_project_access(db, user, project_id)
-    if my_role not in ("owner", "admin", "editor"):
-        raise HTTPException(403, "No tienes permisos para modificar el presupuesto del proyecto")
+    project = get_home_project(db, user.id, project_id)
+    my_role = _require_project_access(db, project, user.id, min_role="editor")
 
     meta = dict(project.metadata_json or {})
     budget = meta.get("budget") or {}

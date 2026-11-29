@@ -1,3 +1,4 @@
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:movil_architect/core/storage/secure_storage_service.dart';
@@ -15,6 +16,8 @@ class ApiClient {
       ..connectTimeout = const Duration(seconds: 20)
       ..receiveTimeout = const Duration(minutes: 3)
       ..sendTimeout = const Duration(minutes: 3)
+      ..followRedirects = false
+      ..maxRedirects = 0
       ..headers = {
         'Accept': 'application/json',
         // Evita el interstitial HTML de ngrok free en clientes no-browser.
@@ -24,9 +27,15 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await _secureStorage.getToken();
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+          final targetUrl = options.uri.toString();
+          final baseUrl = _dio.options.baseUrl;
+          if (baseUrl.isNotEmpty && isSameOrigin(baseUrl, targetUrl)) {
+            final token = await _secureStorage.getToken();
+            if (token != null && token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
+          } else {
+            options.headers.remove('Authorization');
           }
           // Reafirmar en cada request (por si se limpia el header).
           options.headers['ngrok-skip-browser-warning'] ??= 'true';
@@ -61,10 +70,65 @@ class ApiClient {
   final SettingsStorage _settingsStorage;
   final SecureStorageService _secureStorage;
   final Dio _dio;
+  CookieJar? _cookieJar;
 
   VoidCallback? onUnauthorized;
+  Future<void> Function()? onServerOriginChanged;
 
   Dio get dio => _dio;
+
+  void attachCookieJar(CookieJar cookieJar) {
+    _cookieJar = cookieJar;
+  }
+
+  static String originOf(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return '';
+    final port = uri.hasPort
+        ? uri.port
+        : (uri.scheme.toLowerCase() == 'https' ? 443 : 80);
+    return '${uri.scheme.toLowerCase()}://${uri.host.toLowerCase()}:$port';
+  }
+
+  static bool isSameOrigin(String baseUrl, String targetUrl) {
+    final baseOrigin = originOf(baseUrl);
+    final targetOrigin = originOf(targetUrl);
+    return baseOrigin.isNotEmpty && baseOrigin == targetOrigin;
+  }
+
+  /// Ejecuta un GET sin credenciales, sin cookies y sin redirecciones.
+  Future<Response<dynamic>> probeUnauthenticatedGet(
+    String baseUrl,
+    String path,
+  ) async {
+    final probeDio = Dio(
+      BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+        followRedirects: false,
+        maxRedirects: 0,
+        headers: const {
+          'Accept': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+        },
+      ),
+    );
+    try {
+      return await probeDio.get<dynamic>(path);
+    } finally {
+      probeDio.close();
+    }
+  }
+
+  Future<void> clearSessionForOriginChange() async {
+    await _secureStorage.clearToken();
+    await _secureStorage.clearFcmToken();
+    await _cookieJar?.deleteAll();
+    if (onServerOriginChanged != null) {
+      await onServerOriginChanged!.call();
+    }
+  }
 
   static bool _isAuthCredentialRequest(RequestOptions options) {
     final path = options.path;
@@ -86,12 +150,15 @@ class ApiClient {
     _dio.options.baseUrl = url;
   }
 
-  /// Cambia la URL en memoria sin guardarla (p. ej. al probar conexión).
-  void applyBaseUrl(String url) {
-    _dio.options.baseUrl = url;
-  }
-
   Future<void> setBaseUrl(String url) async {
+    final previousBase = _dio.options.baseUrl;
+    final previousOrigin = originOf(previousBase);
+    final nextOrigin = originOf(url);
+    if (previousOrigin.isNotEmpty &&
+        nextOrigin.isNotEmpty &&
+        previousOrigin != nextOrigin) {
+      await clearSessionForOriginChange();
+    }
     await _settingsStorage.saveServerUrl(url);
     _dio.options.baseUrl = url;
   }

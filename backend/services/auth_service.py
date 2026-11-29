@@ -3,12 +3,35 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
+from dotenv import load_dotenv
 from jose import JWTError, jwt
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "cambia-esto-en-produccion-plano-ia-2024")
+_BACKEND_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(_BACKEND_ROOT / ".env", override=False)
+load_dotenv(_BACKEND_ROOT.parent / ".env", override=False)
+
+_INSECURE_JWT_DEFAULTS = frozenset(
+    {
+        "cambia-esto-en-produccion-plano-ia-2024",
+        "genera-un-secreto-largo-y-aleatorio",
+    }
+)
+
+
+def _load_jwt_secret() -> str:
+    secret = os.getenv("JWT_SECRET_KEY", "").strip()
+    if len(secret) < 32 or secret in _INSECURE_JWT_DEFAULTS:
+        raise RuntimeError(
+            "JWT_SECRET_KEY debe configurarse en el entorno con al menos 32 caracteres aleatorios."
+        )
+    return secret
+
+
+SECRET_KEY = _load_jwt_secret()
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = int(os.getenv("JWT_EXPIRE_HOURS", "168"))
 

@@ -5,15 +5,18 @@ class ApiException implements Exception {
     required this.message,
     this.statusCode,
     this.code,
+    this.retryAfterSeconds,
     this.isOffline = false,
   });
 
   final String message;
   final int? statusCode;
   final String? code;
+  final int? retryAfterSeconds;
   final bool isOffline;
 
   bool get isPlanLimit => statusCode == 402;
+  bool get isRateLimited => statusCode == 429;
 
   factory ApiException.fromDio(DioException error) {
     if (error.type == DioExceptionType.connectionError ||
@@ -35,6 +38,8 @@ class ApiException implements Exception {
 
     String message = 'Ocurrió un error inesperado.';
     String? code;
+    int? retryAfterSeconds =
+        int.tryParse(response?.headers.value('retry-after') ?? '');
     if (data is String) {
       message = _sanitizeBodyMessage(data, host: host) ?? message;
     } else if (data is Map && data['detail'] != null) {
@@ -43,6 +48,7 @@ class ApiException implements Exception {
         message = _sanitizeBodyMessage(detail, host: host) ?? detail;
       } else if (detail is Map) {
         code = detail['code']?.toString();
+        retryAfterSeconds ??= (detail['retry_after'] as num?)?.toInt();
         final nested = detail['message']?.toString();
         if (nested != null && nested.isNotEmpty) {
           message = _sanitizeBodyMessage(nested, host: host) ?? nested;
@@ -82,6 +88,12 @@ class ApiException implements Exception {
         }
       case 413:
         message = 'El archivo es demasiado grande.';
+      case 429:
+        if (message == 'Ocurrió un error inesperado.') {
+          message = retryAfterSeconds != null
+              ? 'Demasiadas solicitudes. Espera ${retryAfterSeconds}s e inténtalo de nuevo.'
+              : 'Demasiadas solicitudes. Intenta de nuevo en unos momentos.';
+        }
       case 400:
         message = message == 'Ocurrió un error inesperado.'
             ? 'Formato no soportado o archivo inválido.'
@@ -109,7 +121,12 @@ class ApiException implements Exception {
       message = _tunnelOrServerUnavailable(host);
     }
 
-    return ApiException(message: message, statusCode: statusCode, code: code);
+    return ApiException(
+      message: message,
+      statusCode: statusCode,
+      code: code,
+      retryAfterSeconds: retryAfterSeconds,
+    );
   }
 
   static String _tunnelOrServerUnavailable(String host) {

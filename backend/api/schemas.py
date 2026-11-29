@@ -164,7 +164,7 @@ class ResendVerificationRequest(BaseModel):
 class UpdateUnverifiedEmailRequest(BaseModel):
     current_email: str
     new_email: str
-    password: str | None = None
+    password: str = Field(..., min_length=1)
 
     @field_validator("current_email", "new_email")
     @classmethod

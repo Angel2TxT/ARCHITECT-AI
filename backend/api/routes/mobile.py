@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -61,10 +61,11 @@ def mobile_health():
 @router.post("/register")
 def mobile_register(
     body: RegisterRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ):
     """Crea una cuenta nueva y la guarda en la base de datos."""
-    result = register_endpoint(body, db)
+    result = register_endpoint(body, request, db)
     return {
         "ok": True,
         "access_token": result.access_token,
@@ -77,10 +78,11 @@ def mobile_register(
 @router.post("/login")
 def mobile_login(
     body: LoginRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ):
     """Inicia sesión y devuelve JWT para la app móvil."""
-    result = login_endpoint(body, db)
+    result = login_endpoint(body, request, db)
     return {
         "ok": True,
         "access_token": result.access_token,
@@ -148,6 +150,7 @@ def mobile_unregister_device_token(
 
 @router.post("/analyze")
 async def mobile_analyze(
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
     file: UploadFile = File(...),
@@ -161,6 +164,7 @@ async def mobile_analyze(
 ):
     """Sube un plano desde la app móvil y devuelve el resultado de análisis."""
     return await analyze_endpoint(
+        request=request,
         user=user,
         db=db,
         file=file,

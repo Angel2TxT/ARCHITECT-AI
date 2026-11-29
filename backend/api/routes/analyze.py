@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from api.deps import get_current_user, security
 from core.pipeline import analyze_plano_json, find_default_weights
 from db.database import get_db
 from db.models import Analysis, Chat, Message, User
+from services.rate_limit_service import enforce_rate_limit
 from services.cad_service import (
     PREVIEW_DPI,
     CadConversionError,
@@ -97,6 +98,7 @@ def _resolve_weights(weights: Any) -> Path:
 
 @router.post("/api/analyze")
 async def analyze(
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
     file: UploadFile = File(...),
@@ -108,6 +110,16 @@ async def analyze(
     chat_id: str = Form(""),
     jurisdiction: str = Form(""),
 ):
+    enforce_rate_limit(
+        request,
+        scope="ai_analyze",
+        env_var="RATE_LIMIT_AI",
+        default_limit=30,
+        default_window=60,
+        subject=f"user:{user.id}",
+        db=db,
+        message="Demasiados análisis en poco tiempo.",
+    )
     message_str = _safe_str(message).strip()
     chat_id_str = _safe_str(chat_id).strip()
     jurisdiction_str = _safe_str(jurisdiction).strip()
@@ -290,6 +302,7 @@ def _build_assistant_content(
 
 @router.post("/api/analyze/followup")
 async def analyze_followup(
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
     message: str = Form(""),
@@ -301,6 +314,16 @@ async def analyze_followup(
     weights: str = Form(""),
 ):
     """Reanaliza el último plano del chat con una nueva pregunta (sin volver a subir archivo)."""
+    enforce_rate_limit(
+        request,
+        scope="ai_followup",
+        env_var="RATE_LIMIT_AI",
+        default_limit=30,
+        default_window=60,
+        subject=f"user:{user.id}",
+        db=db,
+        message="Demasiadas solicitudes de seguimiento de IA.",
+    )
     analysis_id_val = _safe_int(analysis_id, 0)
     message_str = _safe_str(message).strip()
     chat_id_str = _safe_str(chat_id).strip()
@@ -423,11 +446,21 @@ async def analyze_followup(
 
 @router.post("/api/plano/preview")
 async def plano_preview(
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     file: UploadFile = File(...),
 ):
     """Vista previa rápida (imagen o PDF) para el compositor."""
     import base64
+
+    enforce_rate_limit(
+        request,
+        scope="plano_preview",
+        env_var="RATE_LIMIT_AI",
+        default_limit=30,
+        default_window=60,
+        subject=f"user:{user.id}",
+    )
 
     content = await file.read()
     filename = file.filename or "plano.png"

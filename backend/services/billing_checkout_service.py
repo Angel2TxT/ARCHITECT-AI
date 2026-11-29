@@ -10,9 +10,17 @@ from urllib.parse import quote
 
 from fastapi import HTTPException
 from jose import JWTError, jwt
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from db.models import Plan, Subscription, SubscriptionStatus, User, NotificationKind
+from db.models import (
+    ConsumedCheckoutToken,
+    NotificationKind,
+    Plan,
+    Subscription,
+    SubscriptionStatus,
+    User,
+)
 from services.auth_service import ALGORITHM, SECRET_KEY
 from services.notification_service import notify
 from services.stripe_service import (
@@ -142,10 +150,28 @@ def assert_plan_change_allowed(
     return quote
 
 
+def _is_production_env() -> bool:
+    env = (
+        os.getenv("APP_ENV")
+        or os.getenv("ARCHITECT_ENV")
+        or os.getenv("ENVIRONMENT")
+        or ""
+    ).strip().lower()
+    return env in ("production", "prod")
+
+
 def billing_mode() -> str:
     if BILLING_MODE == "stripe" and stripe_configured():
         return "stripe"
     return "demo"
+
+
+def _assert_demo_checkout_enabled() -> None:
+    if _is_production_env() or billing_mode() != "demo":
+        raise HTTPException(
+            403,
+            "El checkout de demostración no está habilitado en este entorno.",
+        )
 
 
 def billing_public_config() -> dict[str, Any]:
@@ -200,6 +226,8 @@ def decode_checkout_token(token: str) -> dict[str, Any]:
         raise HTTPException(400, "Sesión de pago inválida o expirada") from exc
     if payload.get("typ") != CHECKOUT_TOKEN_TYPE:
         raise HTTPException(400, "Token de checkout inválido")
+    if not payload.get("jti") or not payload.get("plan") or payload.get("uid") is None:
+        raise HTTPException(400, "Token de checkout incompleto")
     return payload
 
 
@@ -230,6 +258,7 @@ def _checkout_url(session_token: str) -> str:
 
 
 def checkout_session_preview(db: Session, token: str) -> dict[str, Any]:
+    _assert_demo_checkout_enabled()
     payload = decode_checkout_token(token)
     user = db.get(User, int(payload["uid"]))
     if not user:
@@ -384,15 +413,25 @@ def _issue_purchase_receipt(
 
 
 def complete_demo_checkout(db: Session, user: User, session_token: str) -> dict[str, Any]:
+    _assert_demo_checkout_enabled()
     payload = decode_checkout_token(session_token)
     if int(payload["uid"]) != user.id:
         raise HTTPException(403, "Esta sesión de pago pertenece a otra cuenta")
+    jti = str(payload["jti"])
     plan_slug = str(payload["plan"])
     plan = _plan_or_404(db, plan_slug)
     # Revalidar: no permitir completar si el usuario ya no puede subir a ese plan.
     quote = assert_plan_change_allowed(db, user, plan, allow_admin_bypass=False)
-    amount_due = int(payload.get("amount_due_cents", quote["amount_due_cents"]))
-    payment_ref = f"demo_sub_{payload.get('jti', secrets.token_hex(8))}"
+    # Registrar jti de forma atómica antes de activar el plan para evitar replay/concurrencia.
+    try:
+        db.add(ConsumedCheckoutToken(jti=jti, user_id=user.id))
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "Esta sesión de pago ya fue procesada.") from exc
+
+    amount_due = int(quote["amount_due_cents"])
+    payment_ref = f"demo_sub_{jti}"
     subscription = change_plan(
         db,
         user,
@@ -414,7 +453,7 @@ def complete_demo_checkout(db: Session, user: User, session_token: str) -> dict[
         "subscription": subscription,
         "receipt": receipt,
         "amount_due_cents": amount_due,
-        "credit_cents": int(payload.get("credit_cents", quote["credit_cents"])),
+        "credit_cents": int(quote["credit_cents"]),
     }
 
 

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from api.deps import get_current_user
@@ -15,6 +15,7 @@ from db.models import Analysis, Chat, Message, User
 from services.qa_service import answer_construction_question
 from services.architect_ai_service import architect_ai_status
 from services.llm_service import llm_status
+from services.rate_limit_service import enforce_rate_limit
 from services.web_search_service import web_search_enabled
 from services.subscription_service import assert_can_ask, is_admin_user, record_ask_usage, subscription_payload
 
@@ -40,12 +41,23 @@ def ask_status():
 
 @router.post("/api/ask")
 async def ask_construction(
+    request: Request,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
     message: str = Form(...),
     chat_id: str = Form(""),
     analysis_id: int = Form(0),
 ):
+    enforce_rate_limit(
+        request,
+        scope="ai_ask",
+        env_var="RATE_LIMIT_AI",
+        default_limit=30,
+        default_window=60,
+        subject=f"user:{user.id}",
+        db=db,
+        message="Demasiadas consultas de IA en poco tiempo.",
+    )
     q = (message or "").strip()
     if len(q) < 3:
         raise HTTPException(400, "Escribe tu pregunta (mínimo 3 caracteres).")

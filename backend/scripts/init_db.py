@@ -80,7 +80,6 @@ def main():
         run_seed(db)
     print("OK — tablas, planes y admin listos.")
     print("Admin:", os.getenv("ADMIN_EMAIL", "admin@plano-ia.local"))
-    print("Password:", os.getenv("ADMIN_PASSWORD", "admin123"))
 
 
 if __name__ == "__main__":

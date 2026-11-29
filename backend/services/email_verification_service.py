@@ -196,7 +196,7 @@ def update_unverified_email(
     *,
     current_email: str,
     new_email: str,
-    password: str | None = None,
+    password: str,
 ) -> User:
     """Permite corregir el correo electrónico antes de completar la verificación."""
     norm_current = _normalize_email(current_email)
@@ -205,10 +205,14 @@ def update_unverified_email(
     user = db.query(User).filter(User.email == norm_current).first()
     if not user:
         raise HTTPException(404, "Usuario no encontrado")
+    if not user.is_active:
+        raise HTTPException(403, "Cuenta desactivada")
     if user.email_verified:
         raise HTTPException(400, "La cuenta ya está verificada")
-    if password is not None and (
-        not user.password_hash or not verify_password(password, user.password_hash)
+    if (
+        not password
+        or not user.password_hash
+        or not verify_password(password, user.password_hash)
     ):
         raise HTTPException(401, "Contraseña incorrecta")
 

@@ -33,6 +33,28 @@ class MobileApiService {
     }
   }
 
+  /// Comprueba disponibilidad de un servidor sin enviar JWT ni cookies.
+  Future<HealthResponse> probeHealth(String baseUrl) async {
+    try {
+      final response =
+          await _apiClient.probeUnauthenticatedGet(baseUrl, '/api/health');
+      final data = asJsonMap(response.data);
+      if (data.isEmpty &&
+          response.statusCode != null &&
+          response.statusCode! >= 400) {
+        throw ApiException(
+          message: 'Error en el servidor al procesar la solicitud.',
+          statusCode: response.statusCode,
+        );
+      }
+      return HealthResponse.fromJson(data);
+    } on ApiException {
+      rethrow;
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   Future<MeResponse> me() async {
     try {
       final response = await _apiClient.dio.get<Map<String, dynamic>>(

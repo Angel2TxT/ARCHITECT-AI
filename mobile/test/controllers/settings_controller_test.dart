@@ -47,11 +47,6 @@ class FakeApiClient implements ApiClient {
   }
 
   @override
-  void applyBaseUrl(String url) {
-    appliedBaseUrl = url;
-  }
-
-  @override
   Future<void> refreshBaseUrl() async {
     refreshCalls++;
   }
@@ -62,6 +57,7 @@ class FakeApiClient implements ApiClient {
 
 class FakeMobileApiService implements MobileApiService {
   HealthResponse Function()? onHealth;
+  String? lastProbedUrl;
 
   @override
   Future<HealthResponse> health() async {
@@ -72,6 +68,12 @@ class FakeMobileApiService implements MobileApiService {
       message: 'OK',
       version: '1.2.0',
     );
+  }
+
+  @override
+  Future<HealthResponse> probeHealth(String baseUrl) async {
+    lastProbedUrl = baseUrl;
+    return health();
   }
 
   @override
@@ -256,7 +258,9 @@ void main() {
         expect(controller.successMessage, 'Conexión exitosa (2.1.0)');
         expect(controller.errorMessage, isNull);
         expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
+        expect(fakeApiClient.setBaseUrlCalls, 0);
+        expect(fakeApiClient.appliedBaseUrl, isEmpty);
+        expect(fakeMobileApi.lastProbedUrl, 'http://10.0.2.2:8000');
       });
 
       test('Sets success message without version when version is empty', () async {
@@ -273,7 +277,8 @@ void main() {
         expect(controller.successMessage, 'Conexión exitosa');
         expect(controller.errorMessage, isNull);
         expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
+        expect(fakeApiClient.setBaseUrlCalls, 0);
+        expect(fakeApiClient.appliedBaseUrl, isEmpty);
       });
 
       test('Sets error message when health.ok is false', () async {
@@ -290,10 +295,10 @@ void main() {
         expect(controller.errorMessage, 'El servidor no está listo.');
         expect(controller.successMessage, isNull);
         expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
+        expect(fakeApiClient.setBaseUrlCalls, 0);
       });
 
-      test('Sets error on ApiException and always restores base URL in finally', () async {
+      test('Sets error on ApiException without mutating ApiClient', () async {
         controller.urlController.text = 'http://10.0.2.2:8000';
         fakeMobileApi.onHealth = () => throw ApiException(
               message: 'DNS lookup failed',
@@ -304,10 +309,11 @@ void main() {
 
         expect(controller.errorMessage, 'DNS lookup failed');
         expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
+        expect(fakeApiClient.setBaseUrlCalls, 0);
+        expect(fakeApiClient.appliedBaseUrl, isEmpty);
       });
 
-      test('Sets generic error on unanticipated exception and restores base URL', () async {
+      test('Sets generic error on unanticipated exception without mutating ApiClient', () async {
         controller.urlController.text = 'http://10.0.2.2:8000';
         fakeMobileApi.onHealth = () => throw const FormatException('Invalid payload');
 
@@ -315,7 +321,8 @@ void main() {
 
         expect(controller.errorMessage, 'No se pudo conectar al servidor.');
         expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
+        expect(fakeApiClient.setBaseUrlCalls, 0);
+        expect(fakeApiClient.appliedBaseUrl, isEmpty);
       });
     });
 
