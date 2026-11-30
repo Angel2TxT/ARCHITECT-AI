@@ -15,7 +15,7 @@
   <script src="/static/vendor/tailwind.js"></script>
   <link href="/static/fonts/inter.css" rel="stylesheet" />
   <link href="/static/fonts/material-symbols.css" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=190" />
+  <link rel="stylesheet" href="/static/style.css?v=191" />
   <link rel="stylesheet" href="/static/vendor/leaflet.css" />
   <style id="loader-critical">
     body.app-loading { overflow: hidden; }
@@ -480,45 +480,237 @@
       <div class="modal-header settings-modal-header">
         <div>
           <h2>Configuración</h2>
-          <p class="settings-modal-sub">Preferencias de tu cuenta</p>
+          <p class="settings-modal-sub">Preferencias de entorno, asistente IA y normativa</p>
         </div>
         <button type="button" class="modal-close" id="btnCloseSettings" aria-label="Cerrar">
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>
+
+      <nav class="settings-tabs" role="tablist" aria-label="Secciones de configuración">
+        <button type="button" class="settings-tab-btn active" data-tab="general" role="tab" aria-selected="true">
+          <span class="material-symbols-outlined">palette</span>
+          <span>General</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="ai" role="tab" aria-selected="false">
+          <span class="material-symbols-outlined">smart_toy</span>
+          <span>Asistente IA</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="norms" role="tab" aria-selected="false">
+          <span class="material-symbols-outlined">gavel</span>
+          <span>Normativa</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="notifications" role="tab" aria-selected="false">
+          <span class="material-symbols-outlined">notifications</span>
+          <span>Alertas</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="storage" role="tab" aria-selected="false">
+          <span class="material-symbols-outlined">database</span>
+          <span>Almacenamiento</span>
+        </button>
+      </nav>
+
       <form id="settingsForm" class="settings-form">
         <div class="settings-scroll">
-          <div class="form-group">
-            <label>Apariencia</label>
-            <div class="theme-switch" role="group" aria-label="Tema">
-              <button type="button" class="theme-option" data-theme="light" id="themeLight">Claro</button>
-              <button type="button" class="theme-option active" data-theme="dark" id="themeDark">Oscuro</button>
+          <!-- TAB 1: GENERAL -->
+          <div class="settings-tab-panel" id="tabPanelGeneral" data-panel="general">
+            <div class="form-group">
+              <label>Tema de la interfaz</label>
+              <div class="theme-switch" role="group" aria-label="Tema">
+                <button type="button" class="theme-option" data-theme="light" id="themeLight">Claro</button>
+                <button type="button" class="theme-option active" data-theme="dark" id="themeDark">Oscuro</button>
+              </div>
+              <small>Ajusta el contraste visual para trabajo diurno o nocturno.</small>
             </div>
-            <small>Cambia el tema de la interfaz</small>
+
+            <div class="form-group">
+              <label>Densidad visual</label>
+              <div class="settings-card-group">
+                <div class="settings-choice-card active" data-density="comfortable">
+                  <strong>Confortable <span class="material-symbols-outlined text-sm">check_circle</span></strong>
+                  <p>Espaciado óptimo para pantallas táctiles y lectura fluida.</p>
+                </div>
+                <div class="settings-choice-card" data-density="compact">
+                  <strong>Compacta <span class="material-symbols-outlined text-sm">check_circle</span></strong>
+                  <p>Mayor cantidad de información visible en pantallas reducidas.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-switch-row">
+              <div>
+                <label for="settingReducedMotion">Reducir movimiento y animaciones</label>
+                <p>Desactiva transiciones complejas para mejorar el rendimiento en dispositivos lentos.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="settingReducedMotion" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="settingLanguage">Idioma de la plataforma</label>
+              <select id="settingLanguage" class="form-select">
+                <option value="es-MX" selected>Español (México) — Regionalizado</option>
+                <option value="es-ES">Español (Internacional)</option>
+                <option value="en-US">English (Beta)</option>
+              </select>
+            </div>
           </div>
 
-          <div class="form-group norms-panel" id="normsPanel">
-            <label>Normativa aplicada</label>
-            <p class="norms-bundle" id="normsBundleTitle">Chiapas, México</p>
-            <ul class="norms-thresholds" id="normsThresholdsList"></ul>
-            <small>Referencia de habitabilidad, vanos, circulación y accesibilidad usada en la revisión.</small>
+          <!-- TAB 2: ASISTENTE IA -->
+          <div class="settings-tab-panel hidden" id="tabPanelAi" data-panel="ai">
+            <div class="form-group">
+              <label>Estilo de respuesta del consultor IA</label>
+              <div class="settings-card-group">
+                <div class="settings-choice-card active" data-ai-tone="technical">
+                  <strong>Técnico y Normativo <span class="material-symbols-outlined text-sm">verified</span></strong>
+                  <p>Artículos de reglamento, fórmulas de cálculo dimensional y justificación estricta.</p>
+                </div>
+                <div class="settings-choice-card" data-ai-tone="concise">
+                  <strong>Conciso y Ejecutivo <span class="material-symbols-outlined text-sm">bolt</span></strong>
+                  <p>Puntos clave, tablas de medidas y soluciones directas sin rodeos.</p>
+                </div>
+                <div class="settings-choice-card" data-ai-tone="educational">
+                  <strong>Didáctico y Formativo <span class="material-symbols-outlined text-sm">school</span></strong>
+                  <p>Explicaciones paso a paso orientadas a diseño y aprendizaje normativo.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-switch-row">
+              <div>
+                <label for="settingWebSearch">Búsqueda normativa web en tiempo real</label>
+                <p>Permite al modelo consultar gacetas oficiales y reglamentos vigentes en internet.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="settingWebSearch" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="settings-switch-row">
+              <div>
+                <label for="settingAutoSuggestions">Sugerencias y comandos predictivos</label>
+                <p>Muestra atajos automáticos en el chat al redactar consultas técnicas sobre planos.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="settingAutoSuggestions" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
           </div>
 
-          <div class="form-group settings-model-block" id="settingsModelBlock">
-            <label for="modelSelect">Modelo de detección</label>
-            <p class="settings-model-current" id="modelCurrentLabel">Cargando modelos…</p>
-            <div class="model-picker" id="modelPicker" role="listbox" aria-label="Modelos disponibles"></div>
-            <select id="modelSelect" class="model-select-native" aria-label="Elegir modelo YOLO"></select>
-            <small>Se usa en Revisión IA y en revisiones de Casa hogar. El cambio aplica al guardar.</small>
-            <input type="hidden" id="weightsPath" value="" />
+          <!-- TAB 3: NORMATIVA Y UNIDADES -->
+          <div class="settings-tab-panel hidden" id="tabPanelNorms" data-panel="norms">
+            <div class="form-group">
+              <label for="settingJurisdiction">Jurisdicción normativa predeterminada</label>
+              <select id="settingJurisdiction" class="form-select">
+                <option value="chiapas" selected>Chiapas — Reglamento Estatal y Municipio de Tuxtla Gutiérrez</option>
+                <option value="ocosingo">Ocosingo — Criterios municipales y bioclimáticos de Chiapas</option>
+                <option value="sancristobal">San Cristóbal de Las Casas — Normativa de Centro Histórico</option>
+                <option value="nacional">Nacional — RCDF y Normas Técnicas Complementarias (NTC)</option>
+              </select>
+              <small>Los cálculos de iluminación (1/8 de planta) y ventilación (1/20) se ajustan al marco seleccionado.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="settingUnits">Sistema de unidades</label>
+              <select id="settingUnits" class="form-select">
+                <option value="metric" selected>Sistema Métrico Decimal (metros, cm, mm, m²)</option>
+                <option value="imperial">Sistema Imperial (pies, pulgadas, sq ft)</option>
+              </select>
+            </div>
+
+            <div class="settings-switch-row">
+              <div>
+                <label for="settingStrictNorms">Tolerancia dimensional estricta</label>
+                <p>Exige medidas reglamentarias exactas en accesos sin margen; desactivado admite margen de ±5% en obra existente.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="settingStrictNorms" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="form-group norms-panel" id="normsPanel">
+              <label>Umbrales normativos aplicados</label>
+              <p class="norms-bundle" id="normsBundleTitle">Chiapas, México</p>
+              <ul class="norms-thresholds" id="normsThresholdsList"></ul>
+              <small>Referencia de habitabilidad, vanos, circulación y accesibilidad activa.</small>
+            </div>
           </div>
 
+          <!-- TAB 4: ALERTAS Y NOTIFICACIONES -->
+          <div class="settings-tab-panel hidden" id="tabPanelNotifications" data-panel="notifications">
+            <div class="settings-switch-row">
+              <div>
+                <label for="settingDesktopNotifs">Notificaciones de escritorio / PWA</label>
+                <p>Recibe avisos al terminar auditorías de planos pesados o generación de dossiers.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="settingDesktopNotifs" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="settings-switch-row">
+              <div>
+                <label for="settingSoundEffects">Efectos de sonido en interfaz</label>
+                <p>Reproduce un tono discreto al recibir respuestas técnicas o completar tareas.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="settingSoundEffects" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="settings-switch-row">
+              <div>
+                <label for="settingProjectAlerts">Alertas de colaboración en Casa Hogar</label>
+                <p>Notificar cuando colaboradores añadan apartados, planos o comentarios a la obra.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="settingProjectAlerts" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- TAB 5: ALMACENAMIENTO Y CACHÉ -->
+          <div class="settings-tab-panel hidden" id="tabPanelStorage" data-panel="storage">
+            <div class="settings-switch-row">
+              <div>
+                <label>Sincronización offline de Casa Hogar</label>
+                <p>Tus proyectos y planos recientes se guardan localmente para consulta sin conexión.</p>
+              </div>
+              <span class="material-symbols-outlined text-emerald-400">cloud_done</span>
+            </div>
+
+            <div class="settings-switch-row">
+              <div>
+                <label>Memoria caché de planos y previsualizaciones</label>
+                <p>Libera espacio temporal en tu navegador sin afectar tus proyectos ni planos guardados.</p>
+              </div>
+              <button type="button" class="btn-secondary text-xs py-1.5 px-3" id="btnClearLocalCache">
+                <span class="material-symbols-outlined text-sm mr-1">delete_sweep</span> Limpiar caché
+              </button>
+            </div>
+
+            <div class="form-group mt-2">
+              <label>Estado del motor</label>
+              <p class="text-xs text-muted" id="settingsEngineStatus">ARCHITECT Engine 3.0 · Inteligencia Artificial y Reglas Normativas Activas</p>
+            </div>
+          </div>
+
+          <!-- Pesos y calibración mantenidos en segundo plano -->
+          <input type="hidden" id="weightsPath" value="" />
           <div class="settings-admin-block hidden" id="settingsAdminBlock">
             <div class="settings-admin-head">
               <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
               <div>
-                <strong>Ajustes de administrador</strong>
-                <p>Calibración avanzada del motor de análisis</p>
+                <strong>Ajustes de calibración de motor</strong>
+                <p>Solo visible para administradores de ARCHITECT</p>
               </div>
             </div>
             <div class="form-group">
@@ -526,7 +718,6 @@
                 <input type="checkbox" id="autoCalibrate" checked />
                 <span>Calibración automática (escala y confianza por plano)</span>
               </label>
-              <small id="autoCalHelp">Se estiman píxeles/m y confianza con puertas, ventanas, recintos y circulación.</small>
               <p class="auto-cal-readout hidden" id="autoCalReadout"></p>
             </div>
             <div class="form-row" id="manualCalRow">
@@ -543,7 +734,7 @@
         </div>
         <div class="modal-actions settings-modal-actions">
           <button type="button" class="btn-secondary" id="btnCancelSettings">Cancelar</button>
-          <button type="submit" class="btn-primary" id="btnSaveSettings">Guardar</button>
+          <button type="submit" class="btn-primary" id="btnSaveSettings">Guardar preferencias</button>
         </div>
       </form>
     </div>
@@ -894,7 +1085,7 @@
   <script src="/static/notifications.js?v=4"></script>
   <script src="/static/offline-store.js?v=1"></script>
   <script src="/static/home-projects.js?v=70"></script>
-  <script src="/static/app.js?v=110"></script>
+  <script src="/static/app.js?v=111"></script>
   <script src="/static/pwa.js?v=3" defer></script>
 </body>
 </html>

@@ -3340,7 +3340,7 @@ html.dark .norms-panel {
 
 /* Settings modal */
 #settingsModal.modal {
-  max-width: min(28rem, calc(100vw - 1rem));
+  max-width: min(39rem, calc(100vw - 1rem));
   width: calc(100% - 1rem);
   max-height: calc(100dvh - 1rem);
   margin: auto;
@@ -3363,7 +3363,223 @@ html.dark .norms-panel {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 1.1rem 1.15rem 1rem;
+  padding: 1.1rem 1.25rem 1rem;
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.settings-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.settings-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.settings-tab-btn .material-symbols-outlined {
+  font-size: 1.1rem;
+}
+
+.settings-tab-btn:hover {
+  color: var(--foreground);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.settings-tab-btn.active {
+  color: var(--foreground);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border);
+  font-weight: 600;
+}
+
+html:not(.dark) .settings-tab-btn.active {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.settings-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.settings-tab-panel.hidden {
+  display: none !important;
+}
+
+/* Settings Choice Cards */
+.settings-card-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.45rem;
+}
+
+.settings-choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+html:not(.dark) .settings-choice-card {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.settings-choice-card:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.settings-choice-card.active {
+  border-color: var(--primary, #38bdf8);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.settings-choice-card strong {
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-choice-card.active strong {
+  color: var(--primary, #38bdf8);
+}
+
+.settings-choice-card p {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* Settings Switch Rows */
+.settings-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+}
+
+html:not(.dark) .settings-switch-row {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.settings-switch-row label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  margin: 0;
+  display: block;
+}
+
+.settings-switch-row p {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0;
+}
+
+/* Modern iOS-like toggle */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(255, 255, 255, 0.15);
+  transition: .2s ease;
+  border-radius: 22px;
+}
+
+html:not(.dark) .toggle-slider {
+  background-color: rgba(0, 0, 0, 0.15);
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  transition: .2s ease;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background-color: #38bdf8;
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(18px);
+}
+
+/* Accessibility & density preferences */
+body.density-compact {
+  --composer-padding: 0.6rem;
+  font-size: 0.95rem;
+}
+body.density-compact .chat-msg {
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.5rem;
+}
+body.density-compact .home-task-card,
+body.density-compact .project-card-mini {
+  padding: 0.65rem 0.8rem;
+}
+
+body.reduced-motion *,
+body.reduced-motion *::before,
+body.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }
 
 #settingsModal .settings-modal-header {

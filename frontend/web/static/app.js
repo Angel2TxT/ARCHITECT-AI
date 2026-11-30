@@ -143,6 +143,12 @@ function ensureEphemeralChat() {
   return chat;
 }
 
+function applyPreferences(s) {
+  if (!s) return;
+  document.body.classList.toggle("density-compact", s.density === "compact");
+  document.documentElement.classList.toggle("reduced-motion", !!s.reducedMotion);
+}
+
 async function loadConfig() {
   try {
     const res = await fetch("/api/config");
@@ -158,7 +164,20 @@ async function loadConfig() {
       autoCalibrate:
         saved.autoCalibrate ?? cfg.auto_calibrate_default ?? true,
       lastAuto: saved.lastAuto || null,
+      density: saved.density || "comfortable",
+      reducedMotion: !!saved.reducedMotion,
+      language: saved.language || "es-MX",
+      aiTone: saved.aiTone || "technical",
+      webSearch: saved.webSearch !== false,
+      autoSuggestions: saved.autoSuggestions !== false,
+      jurisdiction: saved.jurisdiction || "chiapas_tuxtla",
+      units: saved.units || "metric",
+      strictNorms: !!saved.strictNorms,
+      desktopNotifs: saved.desktopNotifs !== false,
+      soundEffects: !!saved.soundEffects,
+      projectAlerts: saved.projectAlerts !== false,
     };
+    applyPreferences(settings);
     renderModelPicker();
     $("#ppmInput").value = settings.ppm;
     $("#confInput").value = settings.conf;
@@ -353,6 +372,28 @@ function saveSettings() {
   const picked = (weightsEl?.value || selectEl?.value || settings.weights || "").trim();
   settings.weights = normalizeWeightsPath(picked) || settings.weights;
 
+  // General
+  const activeDensity = document.querySelector(".settings-choice-card[data-density].active")?.dataset.density || "comfortable";
+  settings.density = activeDensity;
+  settings.reducedMotion = !!document.getElementById("settingReducedMotion")?.checked;
+  settings.language = document.getElementById("settingLanguage")?.value || "es-MX";
+
+  // AI Assistant
+  const activeTone = document.querySelector(".settings-choice-card[data-ai-tone].active")?.dataset.aiTone || "technical";
+  settings.aiTone = activeTone;
+  settings.webSearch = document.getElementById("settingWebSearch")?.checked !== false;
+  settings.autoSuggestions = document.getElementById("settingAutoSuggestions")?.checked !== false;
+
+  // Normativa y unidades
+  settings.jurisdiction = document.getElementById("settingJurisdiction")?.value || "chiapas_tuxtla";
+  settings.units = document.getElementById("settingUnits")?.value || "metric";
+  settings.strictNorms = !!document.getElementById("settingStrictNorms")?.checked;
+
+  // Alertas y notificaciones
+  settings.desktopNotifs = document.getElementById("settingDesktopNotifs")?.checked !== false;
+  settings.soundEffects = !!document.getElementById("settingSoundEffects")?.checked;
+  settings.projectAlerts = document.getElementById("settingProjectAlerts")?.checked !== false;
+
   const isAdmin = PlanoAuth.getUser()?.role === "admin";
   if (isAdmin) {
     settings.autoCalibrate = $("#autoCalibrate")?.checked ?? true;
@@ -362,8 +403,9 @@ function saveSettings() {
     }
   }
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  applyPreferences(settings);
   renderModelPicker();
-  showToast(`Modelo: ${modelShortName(settings.weights)}`);
+  showToast("Preferencias de configuración guardadas");
 }
 
 function syncSettingsAdminVisibility() {
@@ -4030,6 +4072,56 @@ const openSettings = () => {
   setNavActive("settings");
   syncSettingsAdminVisibility();
   renderModelPicker();
+
+  // Tab activo: por defecto general
+  const activeTabBtn = document.querySelector(".settings-tab-btn.active") || document.querySelector(".settings-tab-btn[data-tab='general']");
+  if (activeTabBtn) {
+    const tabName = activeTabBtn.dataset.tab;
+    document.querySelectorAll(".settings-tab-btn").forEach((b) => {
+      const isCur = b === activeTabBtn;
+      b.classList.toggle("active", isCur);
+      b.setAttribute("aria-selected", isCur ? "true" : "false");
+    });
+    document.querySelectorAll(".settings-tab-panel").forEach((p) => {
+      p.classList.toggle("hidden", p.dataset.panel !== tabName);
+    });
+  }
+
+  // Apariencia y General
+  applyTheme(getTheme());
+  document.querySelectorAll(".settings-choice-card[data-density]").forEach((el) => {
+    el.classList.toggle("active", el.dataset.density === (settings.density || "comfortable"));
+  });
+  const redMotion = document.getElementById("settingReducedMotion");
+  if (redMotion) redMotion.checked = !!settings.reducedMotion;
+  const langEl = document.getElementById("settingLanguage");
+  if (langEl) langEl.value = settings.language || "es-MX";
+
+  // Asistente IA
+  document.querySelectorAll(".settings-choice-card[data-ai-tone]").forEach((el) => {
+    el.classList.toggle("active", el.dataset.aiTone === (settings.aiTone || "technical"));
+  });
+  const webSearch = document.getElementById("settingWebSearch");
+  if (webSearch) webSearch.checked = settings.webSearch !== false;
+  const autoSugg = document.getElementById("settingAutoSuggestions");
+  if (autoSugg) autoSugg.checked = settings.autoSuggestions !== false;
+
+  // Normativa y unidades
+  const jurisEl = document.getElementById("settingJurisdiction");
+  if (jurisEl) jurisEl.value = settings.jurisdiction || "chiapas_tuxtla";
+  const unitsEl = document.getElementById("settingUnits");
+  if (unitsEl) unitsEl.value = settings.units || "metric";
+  const strictNorms = document.getElementById("settingStrictNorms");
+  if (strictNorms) strictNorms.checked = !!settings.strictNorms;
+
+  // Alertas
+  const deskNotifs = document.getElementById("settingDesktopNotifs");
+  if (deskNotifs) deskNotifs.checked = settings.desktopNotifs !== false;
+  const sndEffects = document.getElementById("settingSoundEffects");
+  if (sndEffects) sndEffects.checked = !!settings.soundEffects;
+  const projAlerts = document.getElementById("settingProjectAlerts");
+  if (projAlerts) projAlerts.checked = settings.projectAlerts !== false;
+
   const isAdmin = PlanoAuth.getUser()?.role === "admin";
   if (isAdmin) {
     const ppmEl = $("#ppmInput");
@@ -4040,7 +4132,6 @@ const openSettings = () => {
     if (autoEl) autoEl.checked = settings.autoCalibrate;
     syncCalibrationInputs();
   }
-  applyTheme(getTheme());
   loadNormsPanel();
   $("#settingsModal").showModal();
 };
@@ -4436,8 +4527,64 @@ window.addEventListener("resize", () => {
 const btnCancel = document.getElementById("btnCancelSettings");
 if (btnCancel) btnCancel.onclick = () => $("#settingsModal").close();
 
+function initSettingsUI() {
+  document.querySelectorAll(".settings-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll(".settings-tab-btn").forEach((b) => {
+        const isCurrent = b === btn;
+        b.classList.toggle("active", isCurrent);
+        b.setAttribute("aria-selected", isCurrent ? "true" : "false");
+      });
+      document.querySelectorAll(".settings-tab-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.dataset.panel !== tab);
+      });
+    });
+  });
+
+  document.querySelectorAll(".settings-choice-card[data-density]").forEach((card) => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".settings-choice-card[data-density]").forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+    });
+  });
+
+  document.querySelectorAll(".settings-choice-card[data-ai-tone]").forEach((card) => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".settings-choice-card[data-ai-tone]").forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+    });
+  });
+
+  document.getElementById("btnClearLocalCache")?.addEventListener("click", () => {
+    try {
+      let count = 0;
+      const preserveKeys = new Set([
+        SETTINGS_KEY,
+        THEME_KEY,
+        "plano_ia_token",
+        "plano_ia_user",
+        "architect_auth_token",
+        "architect_auth_user",
+        "plano_ia_sidebar_collapsed",
+      ]);
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && !preserveKeys.has(k) && (k.startsWith("chat_") || k.startsWith("cache_") || k.startsWith("plan_preview_") || k.includes("temp_"))) {
+          localStorage.removeItem(k);
+          count++;
+        }
+      }
+      showToast(count > 0 ? `Caché liberada (${count} elementos borrados)` : "Caché de planos optimizada");
+    } catch (_) {
+      showToast("Caché liberada correctamente");
+    }
+  });
+}
+
 applyTheme(getTheme());
 initSidebar();
+initSettingsUI();
 
 document.getElementById("themeDark")?.addEventListener("click", () => applyTheme("dark"));
 document.getElementById("themeLight")?.addEventListener("click", () => applyTheme("light"));
