@@ -520,8 +520,9 @@
       display: flex !important;
       align-items: center !important;
       justify-content: space-between !important;
+      gap: 0.75rem !important;
       width: 100% !important;
-      max-width: 53.5rem !important;
+      max-width: 62rem !important;
       height: 3.35rem !important;
       margin: 0 auto !important;
       padding: 0.35rem 0.55rem 0.35rem 1.15rem !important;
@@ -539,6 +540,7 @@
         background-color 0.3s ease,
         border-color 0.3s ease,
         box-shadow 0.3s ease !important;
+      box-sizing: border-box !important;
     }
     .welcome-nav.nav-scrolled .welcome-nav-inner {
       height: 3.15rem !important;
@@ -550,6 +552,7 @@
         inset 0 1px 0 0 rgba(255, 255, 255, 0.2) !important;
     }
     .welcome-nav-brand {
+      flex: 0 0 auto !important;
       display: inline-flex !important;
       align-items: center !important;
       gap: 0.55rem !important;
@@ -560,7 +563,7 @@
       text-transform: uppercase !important;
       text-decoration: none !important;
       white-space: nowrap !important;
-      padding-right: 0.5rem !important;
+      padding-right: 0.35rem !important;
       transition: opacity 0.2s ease !important;
     }
     .welcome-nav-brand:hover {
@@ -577,23 +580,26 @@
       letter-spacing: 0.18em !important;
     }
     .welcome-nav-links {
+      flex: 1 1 auto !important;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       gap: 0.25rem !important;
       min-width: 0 !important;
+      flex-wrap: nowrap !important;
     }
     .welcome-nav-links a {
       color: rgba(255, 255, 255, 0.65) !important;
-      font-size: 0.78rem !important;
+      font-size: 0.76rem !important;
       font-weight: 550 !important;
       letter-spacing: 0.01em !important;
       text-decoration: none !important;
       text-transform: none !important;
-      padding: 0.42rem 0.8rem !important;
+      padding: 0.38rem 0.65rem !important;
       border-radius: 9999px !important;
       transition: color 0.18s ease, background-color 0.18s ease !important;
       white-space: nowrap !important;
+      flex-shrink: 0 !important;
     }
     .welcome-nav-links a:hover {
       color: #fff !important;
@@ -608,11 +614,37 @@
       display: none !important;
     }
     .welcome-nav-actions {
+      flex: 0 0 auto !important;
       display: flex !important;
       align-items: center !important;
       justify-content: flex-end !important;
-      gap: 0.4rem !important;
+      gap: 0.45rem !important;
       white-space: nowrap !important;
+    }
+    .welcome-nav-apk-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 0.35rem !important;
+      padding: 0.38rem 0.75rem !important;
+      border-radius: 9999px !important;
+      background: rgba(16, 185, 129, 0.09) !important;
+      border: 1px solid rgba(16, 185, 129, 0.3) !important;
+      color: #34d399 !important;
+      font-size: 0.74rem !important;
+      font-weight: 600 !important;
+      text-decoration: none !important;
+      white-space: nowrap !important;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease !important;
+    }
+    .welcome-nav-apk-btn:hover {
+      background: rgba(16, 185, 129, 0.18) !important;
+      border-color: rgba(16, 185, 129, 0.5) !important;
+      color: #6ee7b7 !important;
+      transform: translateY(-1px);
+    }
+    .welcome-nav-apk-btn .material-symbols-outlined {
+      font-size: 15px !important;
+      color: #34d399 !important;
     }
     .welcome-nav-login {
       color: rgba(255, 255, 255, 0.72) !important;
@@ -1052,6 +1084,7 @@
     }
     @media (min-width: 640px) {
       .nexus-cta-install { width: auto; }
+    }
 
 
     .legacy-pricing {
@@ -1387,9 +1420,24 @@
         animation: none;
       }
     }
+    @media (max-width: 1180px) {
+      .welcome-nav-inner {
+        max-width: min(58rem, calc(100% - 2rem)) !important;
+      }
+      .welcome-nav-links a {
+        padding: 0.32rem 0.5rem !important;
+        font-size: 0.72rem !important;
+      }
+      .welcome-nav-apk-btn .apk-btn-text {
+        display: none !important;
+      }
+      .welcome-nav-apk-btn {
+        padding: 0.34rem 0.6rem !important;
+      }
+    }
     @media (max-width: 1024px) {
       .welcome-nav-inner {
-        max-width: 44rem !important;
+        max-width: min(48rem, calc(100% - 1.5rem)) !important;
         padding: 0.35rem 0.6rem 0.35rem 1rem !important;
       }
       .welcome-nav-links {
@@ -1398,25 +1446,78 @@
     }
     @media (max-width: 640px) {
       .welcome-nav {
-        padding: 0.65rem 0.75rem 0 !important;
+        padding: 0.6rem 0.75rem 0 !important;
       }
       .welcome-nav-inner {
         max-width: 100% !important;
-        padding: 0.3rem 0.45rem 0.3rem 0.85rem !important;
-        height: 3.05rem !important;
+        height: 3.15rem !important;
+        padding: 0 0.55rem 0 0.85rem !important;
+        gap: 0.5rem !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+      .welcome-nav-links {
+        display: none !important;
+      }
+      .welcome-nav-brand {
+        gap: 0.45rem !important;
+        padding-right: 0 !important;
+        height: 100% !important;
+        display: inline-flex !important;
+        align-items: center !important;
       }
       .welcome-nav-brand-text {
         font-size: 0.74rem !important;
+        letter-spacing: 0.14em !important;
+        line-height: 1 !important;
+      }
+      .welcome-nav-brand-icon {
+        height: 1.45rem !important;
+        width: auto !important;
+        flex-shrink: 0 !important;
+      }
+      .welcome-nav-actions {
+        height: 100% !important;
+        display: inline-flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 0.35rem !important;
+        flex-shrink: 0 !important;
       }
       .welcome-nav-login {
         display: none !important;
       }
+      .welcome-nav-apk-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 0 0.6rem !important;
+        border-radius: 9999px !important;
+        height: 2.15rem !important;
+        min-height: 2.15rem !important;
+        margin: 0 !important;
+      }
+      .welcome-nav-apk-btn .apk-btn-text {
+        display: none !important;
+      }
+      .welcome-nav-cta-wrap {
+        height: 100% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+      }
       .welcome-nav-cta,
       .welcome-nav-cta-wrap .welcome-nav-cta {
-        padding: 0 0.9rem !important;
-        min-height: 2.1rem !important;
-        height: 2.1rem !important;
+        padding: 0 0.85rem !important;
+        min-height: 2.15rem !important;
+        height: 2.15rem !important;
         font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+        border-radius: 9999px !important;
       }
     }
     @media (max-width: 1100px) {
@@ -1473,6 +1574,10 @@
         <a href="#pricing">Planes</a>
       </div>
       <div class="welcome-nav-actions">
+        <a class="welcome-nav-apk-btn" href="/api/download/apk" download="ARCHITECT.apk" title="Descargar APK oficial para Android">
+          <span class="material-symbols-outlined">android</span>
+          <span class="apk-btn-text">Descargar APK</span>
+        </a>
         <a class="welcome-nav-login" href="/login">Ingresar</a>
         <div class="welcome-nav-cta-wrap">
           <a class="welcome-nav-cta" href="/login#register">Crear cuenta</a>
@@ -1526,6 +1631,7 @@
           <a href="#structural" class="nexus-dock-btn" data-dock="rules" title="Reglas"><span class="material-symbols-outlined">gavel</span></a>
           <a href="#chat-feature" class="nexus-dock-btn" data-dock="chat" title="Chat"><span class="material-symbols-outlined">chat</span></a>
           <a href="#home-projects" class="nexus-dock-btn" data-dock="home" title="Casa hogar"><span class="material-symbols-outlined">home_work</span></a>
+          <a href="/api/download/apk" class="nexus-dock-btn text-emerald-400 hover:text-emerald-300" data-dock="apk" title="Descargar App Android (.APK)" download="ARCHITECT.apk"><span class="material-symbols-outlined">android</span></a>
         </div>
       </aside>
 

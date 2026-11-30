@@ -4349,6 +4349,33 @@ function initSidebar() {
 
 $("#btnMenu")?.addEventListener("click", () => toggleSidebar());
 $("#btnMenuFloat")?.addEventListener("click", () => toggleSidebar());
+$("#btnMobileNewChat")?.addEventListener("click", () => {
+  if (isMobileLayout()) setSidebarCollapsed(true);
+  newChat(true);
+});
+
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest(".welcome-suggestion-chip");
+  if (!chip) return;
+  const action = chip.dataset.action;
+  const promptText = chip.dataset.prompt;
+  if (action === "upload") {
+    $("#fileInput")?.click();
+  } else if (action === "home-project") {
+    $("#btnHomeProjects")?.click();
+  } else if (promptText) {
+    const input = $("#messageInput");
+    if (input) {
+      input.value = promptText;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+      const form = $("#composerForm");
+      if (form) {
+        form.dispatchEvent(new Event("submit", { cancelable: true }));
+      }
+    }
+  }
+});
 
 $("#sidebarBackdrop")?.addEventListener("click", () => setSidebarCollapsed(true));
 

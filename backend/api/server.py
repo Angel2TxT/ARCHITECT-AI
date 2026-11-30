@@ -25,7 +25,7 @@ if str(WORKSPACE_ROOT) not in sys.path:
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI  # noqa: E402
+from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
@@ -347,6 +347,83 @@ def service_worker():
         headers={
             "Cache-Control": "no-cache",
             "Service-Worker-Allowed": "/",
+        },
+    )
+
+
+def _resolve_apk_path() -> Path | None:
+    candidates = [
+        WORKSPACE_ROOT / "mobile" / "apk" / "app-release.apk",
+        ROOT.parent / "mobile" / "apk" / "app-release.apk",
+        Path("/mobile/apk/app-release.apk"),
+        Path("/app/downloads/app-release.apk"),
+        ROOT / "data" / "downloads" / "app-release.apk",
+        STATIC_DIR / "downloads" / "app-release.apk",
+    ]
+    for c in candidates:
+        if c.is_file():
+            return c
+
+    for folder in [
+        WORKSPACE_ROOT / "mobile" / "apk",
+        ROOT.parent / "mobile" / "apk",
+        Path("/mobile/apk"),
+        ROOT / "data" / "downloads",
+    ]:
+        if folder.is_dir():
+            apks = sorted(folder.glob("*.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
+            if apks:
+                return apks[0]
+    return None
+
+
+@app.get("/api/download/apk/info")
+def get_apk_info():
+    """Retorna metadatos y disponibilidad del instalador APK para Android."""
+    apk = _resolve_apk_path()
+    if not apk or not apk.is_file():
+        return {
+            "available": False,
+            "filename": None,
+            "size_bytes": 0,
+            "size_mb": 0.0,
+            "version": "1.0.0",
+            "download_url": "/api/download/apk",
+            "message": "Instalador APK no disponible actualmente.",
+        }
+    size = apk.stat().st_size
+    return {
+        "available": True,
+        "filename": "ARCHITECT.apk",
+        "size_bytes": size,
+        "size_mb": round(size / (1024 * 1024), 1),
+        "version": "1.0.0",
+        "download_url": "/api/download/apk",
+        "message": "Instalador oficial listo para descargar.",
+    }
+
+
+@app.get("/api/download/apk")
+@app.get("/download/apk")
+@app.get("/descargar/app")
+def download_apk():
+    """Descarga segura y directa del instalador APK oficial de ARCHITECT."""
+    apk = _resolve_apk_path()
+    if not apk or not apk.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="El archivo APK de ARCHITECT no se encuentra disponible en el servidor.",
+        )
+    file_size = apk.stat().st_size
+    return FileResponse(
+        path=apk,
+        media_type="application/vnd.android.package-archive",
+        filename="ARCHITECT.apk",
+        headers={
+            "Content-Disposition": 'attachment; filename="ARCHITECT.apk"',
+            "Content-Length": str(file_size),
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "public, max-age=3600",
         },
     )
 

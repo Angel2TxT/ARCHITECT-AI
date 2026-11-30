@@ -63,6 +63,7 @@ services:
     volumes:
       - ./backend:/app
       - ./frontend/web:/frontend/web
+      - ./mobile/apk:/mobile/apk:ro
     depends_on:
       mysql:
         condition: service_healthy

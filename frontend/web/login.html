@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png?v=3" />
   <link href="/static/fonts/inter.css" rel="stylesheet" />
   <link href="/static/fonts/material-symbols.css" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=183" />
+  <link rel="stylesheet" href="/static/style.css?v=189" />
   <script src="/static/pwa.js?v=4" defer></script>
   <style id="loader-critical">
     body.app-loading { overflow: hidden; }
@@ -236,6 +236,47 @@
             </div>
           </div>
 
+          <div id="authVerifyView" class="auth-alt-view hidden">
+            <form id="verifyForm" class="auth-panel auth-panel--active" autocomplete="off">
+              <div class="auth-verify-icon-wrap text-center mb-3">
+                <span class="material-symbols-outlined text-4xl text-emerald-400">mark_email_read</span>
+              </div>
+              <p class="auth-alt-intro text-center" id="verifyIntro">
+                Hemos enviado un código de 6 dígitos a <strong id="verifyEmailDisplay">tu correo</strong>. Ingrésalo para verificar tu cuenta y poder entrar.
+              </p>
+              <div class="auth-field">
+                <label for="verifyCode">Código de verificación (6 dígitos)</label>
+                <div class="auth-input-wrap">
+                  <input
+                    type="text"
+                    id="verifyCode"
+                    class="auth-input auth-verify-input"
+                    required
+                    inputmode="numeric"
+                    pattern="[0-9]{6}"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="123456"
+                  />
+                </div>
+              </div>
+              <p id="verifyError" class="auth-error hidden" role="alert"></p>
+              <p id="verifySuccess" class="auth-success hidden" role="status"></p>
+              <button type="submit" class="auth-submit btn-primary" id="btnVerifySubmit">
+                Verificar y entrar
+                <span class="material-symbols-outlined">arrow_forward</span>
+              </button>
+              <div class="auth-verify-footer flex items-center justify-between text-xs mt-3">
+                <button type="button" class="auth-link-btn" id="btnResendVerification">
+                  Reenviar código <span id="resendTimer"></span>
+                </button>
+                <button type="button" class="auth-link-btn" id="btnBackFromVerify">
+                  Volver a iniciar sesión
+                </button>
+              </div>
+            </form>
+          </div>
+
           <div id="authForgotView" class="auth-alt-view hidden">
             <form id="forgotForm" class="auth-panel auth-panel--active" autocomplete="on">
               <p class="auth-alt-intro">
@@ -348,6 +389,6 @@
   </footer>
 
   <script src="/static/billing.js?v=1"></script>
-  <script src="/static/auth.js?v=35"></script>
+  <script src="/static/auth.js?v=37"></script>
 </body>
 </html>
