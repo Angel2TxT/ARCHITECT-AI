@@ -7165,38 +7165,36 @@ html[data-theme="light"] .welcome-nav-cta:hover {
   .welcome-nav-login {
     display: none !important;
   }
-  /* En páginas de auth (/login, /login#register), mostrar 'Ingresar' y 'Crear cuenta' perfectamente centrados en fila */
-  .auth-page .welcome-nav-login {
-    display: inline-flex !important;
-    align-items: center !important;
+  /* En páginas de autenticación (/login) en móvil: sin botones redundantes, solo el logo ARCHITECT centrado */
+  .auth-page .welcome-nav-inner {
     justify-content: center !important;
-    min-height: 2.15rem !important;
-    height: 2.15rem !important;
-    padding: 0 0.65rem !important;
-    font-size: 0.72rem !important;
-    font-weight: 600 !important;
-    line-height: 1 !important;
-    border-radius: 9999px !important;
-    margin: 0 !important;
-    white-space: nowrap !important;
-    color: rgba(255, 255, 255, 0.75) !important;
+    width: fit-content !important;
+    max-width: 14rem !important;
+    padding: 0 1.25rem !important;
+    margin: 0 auto !important;
   }
-  .auth-page .welcome-nav-login.is-active {
-    color: #fff !important;
-    background: rgba(255, 255, 255, 0.12) !important;
+  .auth-page .welcome-nav-actions,
+  .auth-page .welcome-nav-login,
+  .auth-page .welcome-nav-cta-wrap {
+    display: none !important;
   }
-  html.light .auth-page .welcome-nav-login,
-  html[data-theme="light"] .auth-page .welcome-nav-login {
-    color: rgba(0, 0, 0, 0.7) !important;
+}
+@media (max-width: 768px) {
+  .auth-page .welcome-nav-inner {
+    justify-content: center !important;
+    width: fit-content !important;
+    max-width: 14rem !important;
+    padding: 0 1.25rem !important;
+    margin: 0 auto !important;
   }
-  html.light .auth-page .welcome-nav-login.is-active,
-  html[data-theme="light"] .auth-page .welcome-nav-login.is-active {
-    color: #000 !important;
-    background: rgba(0, 0, 0, 0.08) !important;
+  .auth-page .welcome-nav-actions,
+  .auth-page .welcome-nav-login,
+  .auth-page .welcome-nav-cta-wrap {
+    display: none !important;
   }
 }
 @media (max-width: 900px) {
-  body:not(.auth-page) .welcome-nav-login {
+  .welcome-nav-login {
     display: none !important;
   }
 }
