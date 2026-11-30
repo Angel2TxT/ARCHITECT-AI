@@ -2148,64 +2148,67 @@ def invite_project_member(
     user: User,
     project_id: str,
     *,
-    email: str,
+    email: str | None = None,
     role: str = "editor",
 ) -> dict:
     project = get_home_project(db, user.id, project_id)
     _require_project_owner_or_admin(db, project, user.id)
     assert_can_invite_members(db, user)
     email = (email or "").strip().lower()
-    if not email or "@" not in email:
-        raise HTTPException(400, "Correo inválido")
     try:
         member_role = HomeProjectMemberRole(role)
     except ValueError as exc:
         raise HTTPException(400, "Rol inválido (editor o viewer)") from exc
 
-    target = db.query(User).filter(User.email == email).first()
-    if target:
-        if target.id == project.user_id:
-            raise HTTPException(400, "Esa persona ya es la propietaria del proyecto")
-        existing = (
-            db.query(HomeProjectMember)
-            .filter(
-                HomeProjectMember.project_id == project.id,
-                HomeProjectMember.user_id == target.id,
+    # Si se especificó correo, verificar si ya está registrado en la plataforma
+    if email and "@" in email:
+        target = db.query(User).filter(User.email == email).first()
+        if target:
+            if target.id == project.user_id:
+                raise HTTPException(400, "Esa persona ya es la propietaria del proyecto")
+            existing = (
+                db.query(HomeProjectMember)
+                .filter(
+                    HomeProjectMember.project_id == project.id,
+                    HomeProjectMember.user_id == target.id,
+                )
+                .first()
             )
-            .first()
-        )
-        if existing:
-            existing.role = member_role
+            if existing:
+                existing.role = member_role
+                db.commit()
+                return {"status": "member_updated", "email": email, "role": member_role.value}
+            db.add(
+                HomeProjectMember(
+                    project_id=project.id,
+                    user_id=target.id,
+                    role=member_role,
+                )
+            )
+            notify(
+                db,
+                target.id,
+                kind=NotificationKind.home_invite,
+                title=f"Te añadieron a «{project.name}»",
+                body=f"{user.full_name or user.email} te dio acceso como {member_role.value}.",
+                link=home_project_link(project.id),
+                entity_type="home_project",
+                entity_id=project.id,
+                actor_user_id=user.id,
+                metadata={"role": member_role.value},
+            )
+            _log_event(
+                db,
+                project=project,
+                actor_user_id=user.id,
+                event_type=HomeProjectEventType.member_invited,
+                metadata={"email": email, "role": member_role.value, "direct_add": True},
+            )
             db.commit()
-            return {"status": "member_updated", "email": email, "role": member_role.value}
-        db.add(
-            HomeProjectMember(
-                project_id=project.id,
-                user_id=target.id,
-                role=member_role,
-            )
-        )
-        notify(
-            db,
-            target.id,
-            kind=NotificationKind.home_invite,
-            title=f"Te añadieron a «{project.name}»",
-            body=f"{user.full_name or user.email} te dio acceso como {member_role.value}.",
-            link=home_project_link(project.id),
-            entity_type="home_project",
-            entity_id=project.id,
-            actor_user_id=user.id,
-            metadata={"role": member_role.value},
-        )
-        _log_event(
-            db,
-            project=project,
-            actor_user_id=user.id,
-            event_type=HomeProjectEventType.member_invited,
-            metadata={"email": email, "role": member_role.value, "direct_add": True},
-        )
-        db.commit()
-        return {"status": "member_added", "email": email, "role": member_role.value}
+            return {"status": "member_added", "email": email, "role": member_role.value}
+
+    # Si no tiene correo o es invitación por código abierto:
+    invite_email = email if (email and "@" in email) else f"obra-{secrets.token_hex(4)}@obra.local"
 
     while True:
         token = f"{secrets.randbelow(1_000_000):06d}"
@@ -2223,7 +2226,7 @@ def invite_project_member(
 
     invite = HomeProjectInvite(
         project_id=project.id,
-        email=email,
+        email=invite_email,
         role=member_role,
         token=token,
         invited_by=user.id,
@@ -2232,24 +2235,26 @@ def invite_project_member(
     db.add(invite)
     db.commit()
     inviter_name = user.full_name or user.email
-    email_sent = send_project_invite_email(
-        to_email=email,
-        project_name=project.name,
-        inviter_name=inviter_name,
-        role=member_role.value,
-        token=token,
-    )
+    email_sent = False
+    if email and "@" in email:
+        email_sent = send_project_invite_email(
+            to_email=email,
+            project_name=project.name,
+            inviter_name=inviter_name,
+            role=member_role.value,
+            token=token,
+        )
     _log_event(
         db,
         project=project,
         actor_user_id=user.id,
         event_type=HomeProjectEventType.member_invited,
-        metadata={"email": email, "role": member_role.value, "email_sent": email_sent},
+        metadata={"email": email or "código compartido", "role": member_role.value, "email_sent": email_sent},
     )
     db.commit()
     return {
         "status": "invite_created",
-        "email": email,
+        "email": email or "",
         "role": member_role.value,
         "token": token,
         "accept_path": f"/api/home-projects/invites/accept",
@@ -2272,6 +2277,8 @@ def accept_project_invite(db: Session, user: User, token: str) -> HomeProject:
         elif parsed.path:
             cleaned_token = parsed.path.strip("/").split("/")[-1]
 
+    cleaned_token = cleaned_token.replace("-", "").replace(" ", "").strip()
+
     invite = (
         db.query(HomeProjectInvite)
         .filter(
@@ -2281,11 +2288,9 @@ def accept_project_invite(db: Session, user: User, token: str) -> HomeProject:
         .first()
     )
     if not invite:
-        raise HTTPException(404, "Código de invitación no encontrado o ya usado")
+        raise HTTPException(404, "Código de invitación no encontrado o ya utilizado")
     if invite.expires_at < datetime.utcnow():
         raise HTTPException(410, "El código de invitación ha expirado")
-    if user.email.lower() != invite.email.lower():
-        raise HTTPException(403, "Esta invitación es para otro correo")
 
     existing = (
         db.query(HomeProjectMember)
@@ -2303,6 +2308,9 @@ def accept_project_invite(db: Session, user: User, token: str) -> HomeProject:
                 role=invite.role,
             )
         )
+    else:
+        existing.role = invite.role
+
     invite.accepted_at = datetime.utcnow()
     db.commit()
     project = get_home_project(db, user.id, invite.project_id)
@@ -2318,7 +2326,7 @@ def accept_project_invite(db: Session, user: User, token: str) -> HomeProject:
         project.user_id,
         kind=NotificationKind.home_invite,
         title=f"Se unió a «{project.name}»",
-        body=f"{user.full_name or user.email} aceptó la invitación.",
+        body=f"{user.full_name or user.email} se unió con código de invitación.",
         link=home_project_link(project.id),
         entity_type="home_project",
         entity_id=project.id,

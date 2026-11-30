@@ -108,12 +108,12 @@ class SectionSlotCreate(BaseModel):
 
 
 class InviteMember(BaseModel):
-    email: str = Field(min_length=3, max_length=255)
+    email: str = Field(default="", max_length=255)
     role: str = Field(default="editor", pattern="^(editor|viewer)$")
 
 
 class AcceptInvite(BaseModel):
-    token: str = Field(min_length=8, max_length=64)
+    token: str = Field(min_length=4, max_length=512)
 
 
 class StageAssistRequest(BaseModel):

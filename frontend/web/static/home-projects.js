@@ -1133,7 +1133,7 @@
       if (preferNetwork && isAppOnline()) {
         const res = await PlanoAuth.apiFetch("/api/home-projects");
         if (!res.ok) throw new Error("No se pudieron cargar los proyectos");
-        projects = await res.json();
+        projects = (await res.json()) || [];
         await persistProjectsCache();
       } else {
         throw new Error("offline");
@@ -1151,8 +1151,7 @@
           );
         } else if (err?.message !== "offline") {
           window.showToast?.(err.message || "Error al cargar proyectos");
-          await updateOfflineBanner();
-          return;
+          projects = [];
         } else {
           window.showToast?.(
             "Sin datos offline aún. Conéctate una vez para guardar tus proyectos en este dispositivo.",
@@ -1162,10 +1161,16 @@
         }
       } catch {
         window.showToast?.(err.message || "Error al cargar proyectos");
-        await updateOfflineBanner();
-        return;
+        projects = [];
       }
     }
+
+    if (!Array.isArray(projects)) {
+      projects = [];
+    }
+
+    // Siempre renderizamos la lista para retirar skeletons
+    renderList();
 
     let urlProject = new URLSearchParams(window.location.search).get("project");
     if (!urlProject) {
@@ -1210,10 +1215,17 @@
       : projects;
 
     if (!visible.length) {
-      list.innerHTML =
-        q
-          ? '<li class="text-xs opacity-60 px-2 py-4 text-center">Sin resultados</li>'
-          : '<li class="text-xs opacity-60 px-2 py-4 text-center">Sin proyectos aún</li>';
+      if (q) {
+        list.innerHTML = '<li class="text-xs opacity-60 px-3 py-6 text-center">Sin resultados para tu búsqueda</li>';
+      } else {
+        list.innerHTML = `
+          <li class="home-projects-empty-sidebar text-center py-6 px-3">
+            <span class="material-symbols-outlined text-3xl opacity-40 mb-1 block">home_work</span>
+            <p class="text-xs font-semibold text-foreground opacity-90">Sin proyectos aún</p>
+            <p class="text-[11px] text-muted mt-1 leading-relaxed">Crea tu primera obra o únete con un código de invitación.</p>
+          </li>
+        `;
+      }
       return;
     }
     visible.forEach((p) => {
@@ -3738,15 +3750,27 @@
       result.classList.remove("hidden");
       result.removeAttribute("hidden");
     }
-    const emailEl = $("#homeInviteResultEmail");
     const linkEl = $("#homeInviteLink");
     const codeEl = $("#homeInviteResultCode");
-    if (emailEl) emailEl.textContent = email;
     if (linkEl) linkEl.value = link;
     if (codeEl) {
       const strToken = String(token || "");
       codeEl.textContent = strToken.length === 6 ? `${strToken.slice(0, 3)} ${strToken.slice(3)}` : strToken;
     }
+  }
+
+  function shareInviteWhatsApp() {
+    const code = $("#homeInviteResultCode")?.textContent?.replace(/\s/g, "") || "";
+    const link = $("#homeInviteLink")?.value || "";
+    const p = projects.find((x) => x.id === pendingInviteProjectId) || (activeId && projects.find((x) => x.id === activeId));
+    const name = p?.name || "Obra Casa Hogar";
+    const text = encodeURIComponent(
+      `¡Hola! Te comparto la invitación para colaborar en el proyecto «${name}» en ARCHITECT.\n\n` +
+      `Código de acceso: ${code}\n` +
+      `Enlace directo: ${link}\n\n` +
+      `Entra en ARCHITECT y pulsa "Unirse con código" para acceder a las etapas y planos.`
+    );
+    window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
   }
 
   async function handlePendingInvite() {
@@ -3766,16 +3790,16 @@
       sessionStorage.removeItem("pending_invite");
       window.history.replaceState({}, "", "/legacy-app");
       if (!res.ok) {
-        window.showToast?.(data.detail || "No se pudo aceptar la invitación");
+        window.showToast?.(data.detail || "No se pudo aceptar la invitación", { variant: "error" });
         return;
       }
       activeId = data.id;
       viewedStage = data.current_stage || 1;
       await loadProjects();
       open();
-      window.showToast?.("Te uniste al proyecto");
+      window.showToast?.(`¡Te has unido exitosamente a «${data.name || "Proyecto"}»!`);
     } catch (err) {
-      window.showToast?.(err.message || "Error al aceptar invitación");
+      window.showToast?.(err.message || "Error al aceptar invitación", { variant: "error" });
     }
   }
 
@@ -3806,41 +3830,57 @@
     event.preventDefault();
     const email = ($("#homeInviteEmail")?.value || "").trim();
     const role = $("#homeInviteRole")?.value || "editor";
-    if (!pendingInviteProjectId || !email) return;
+    if (!pendingInviteProjectId) return;
     const projectId = pendingInviteProjectId;
-    const res = await PlanoAuth.apiFetch(
-      `/api/home-projects/${encodeURIComponent(projectId)}/members/invite`,
-      { method: "POST", body: JSON.stringify({ email, role }) }
-    );
-    const data = await res.json();
-    if (!res.ok) {
-      window.showToast?.(apiErrorMessage(data, "No se pudo invitar"));
-      return;
-    }
-    if (data.status === "invite_created") {
-      showInviteLink(email, data.token);
-      window.showToast?.(
-        data.email_sent
-          ? `Invitación enviada por correo a ${email}`
-          : `Invitación creada para ${email} (copia el enlace manualmente)`
+    const submitBtn = $("#btnSubmitHomeInvite");
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await PlanoAuth.apiFetch(
+        `/api/home-projects/${encodeURIComponent(projectId)}/members/invite`,
+        { method: "POST", body: JSON.stringify({ email: email || "", role }) }
       );
-    } else {
-      closeInviteModal();
-      window.showToast?.(`${email} añadido al proyecto`);
-      await loadProjects();
-      selectProject(projectId || activeId);
+      const data = await res.json();
+      if (!res.ok) {
+        window.showToast?.(apiErrorMessage(data, "No se pudo generar la invitación"), { variant: "error" });
+        return;
+      }
+      if (data.status === "invite_created") {
+        showInviteLink(email, data.token);
+        window.showToast?.(
+          data.email_sent
+            ? `Invitación enviada por correo a ${email}`
+            : (email ? `Código creado para ${email}` : "Código y enlace generados correctamente")
+        );
+      } else {
+        closeInviteModal();
+        window.showToast?.(`${email || "Colaborador"} añadido al proyecto`);
+        await loadProjects();
+        selectProject(projectId || activeId);
+      }
+    } catch (err) {
+      window.showToast?.(err.message || "Error al invitar", { variant: "error" });
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   }
 
   async function copyInviteLink() {
     const link = $("#homeInviteLink")?.value;
+    const copyText = $("#btnCopyInviteText");
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      window.showToast?.("Enlace copiado");
+      if (copyText) copyText.textContent = "¡Copiado!";
+      window.showToast?.("Enlace de invitación copiado");
+      setTimeout(() => { if (copyText) copyText.textContent = "Copiar"; }, 2000);
     } catch {
       $("#homeInviteLink")?.select();
       document.execCommand("copy");
+      if (copyText) copyText.textContent = "¡Copiado!";
+      window.showToast?.("Enlace de invitación copiado");
+      setTimeout(() => { if (copyText) copyText.textContent = "Copiar"; }, 2000);
+    }
+  }
       window.showToast?.("Enlace copiado");
     }
   }
@@ -4549,29 +4589,78 @@
     }
   }
 
-  $("#btnNewHomeProject")?.addEventListener("click", openCreateModal);
-  $("#btnJoinHomeProject")?.addEventListener("click", async () => {
-    const raw = prompt("Ingresa el código numérico de 6 dígitos o enlace de invitación:");
+  function openJoinModal() {
+    const dlg = $("#homeJoinModal");
+    if (!dlg) return;
+    const input = $("#homeJoinTokenInput");
+    if (input) input.value = "";
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "");
+    setTimeout(() => input?.focus(), 80);
+  }
+
+  function closeJoinModal() {
+    const dlg = $("#homeJoinModal");
+    if (!dlg) return;
+    if (typeof dlg.close === "function") dlg.close();
+    else dlg.removeAttribute("open");
+  }
+
+  async function handleJoinSubmit(e) {
+    e.preventDefault();
+    const input = $("#homeJoinTokenInput");
+    const raw = (input?.value || "").trim();
     if (!raw) return;
-    const token = raw.trim();
-    if (!token) return;
+
+    const submitBtn = $("#btnSubmitHomeJoin");
+    const origHtml = submitBtn?.innerHTML || "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">progress_activity</span><span>Validando…</span>';
+    }
+
     try {
       const res = await PlanoAuth.apiFetch("/api/home-projects/invites/accept", {
         method: "POST",
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token: raw }),
       });
       const data = await res.json();
       if (!res.ok) {
-        window.showToast?.(data.detail || "No se pudo aceptar la invitación");
+        window.showToast?.(data.detail || "No se pudo aceptar la invitación", { variant: "error" });
         return;
       }
+      closeJoinModal();
       activeId = data.id;
       viewedStage = data.current_stage || 1;
       await loadProjects();
       open();
-      window.showToast?.("¡Te has unido al proyecto!");
+      window.showToast?.(`¡Te has unido exitosamente a «${data.name || "Proyecto"}»!`);
     } catch (err) {
-      window.showToast?.(err.message || "Error al unirse al proyecto");
+      window.showToast?.(err.message || "Error al unirse al proyecto", { variant: "error" });
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origHtml;
+      }
+    }
+  }
+
+  $("#btnNewHomeProject")?.addEventListener("click", openCreateModal);
+  $("#btnJoinHomeProject")?.addEventListener("click", openJoinModal);
+  $("#btnCloseHomeJoin")?.addEventListener("click", closeJoinModal);
+  $("#btnCancelHomeJoin")?.addEventListener("click", closeJoinModal);
+  $("#homeJoinForm")?.addEventListener("submit", handleJoinSubmit);
+  $("#btnPasteJoinToken")?.addEventListener("click", async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const input = $("#homeJoinTokenInput");
+      if (input && text) {
+        input.value = text.trim();
+        input.focus();
+        window.showToast?.("Código pegado del portapapeles");
+      }
+    } catch {
+      window.showToast?.("Pega el código usando Ctrl+V o manteniendo presionado");
     }
   });
   $("#btnCloseHomeProjectCreate")?.addEventListener("click", closeCreateModal);
@@ -4629,6 +4718,7 @@
   $("#btnCancelHomeInvite")?.addEventListener("click", closeInviteModal);
   $("#btnCloseInviteResult")?.addEventListener("click", closeInviteModal);
   $("#btnCopyInviteLink")?.addEventListener("click", copyInviteLink);
+  $("#btnShareInviteWhatsApp")?.addEventListener("click", shareInviteWhatsApp);
   $("#homeInviteForm")?.addEventListener("submit", inviteFromForm);
 
   $("#homeProjectsSearch")?.addEventListener("input", (e) => {

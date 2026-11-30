@@ -15,7 +15,7 @@
   <script src="/static/vendor/tailwind.js"></script>
   <link href="/static/fonts/inter.css" rel="stylesheet" />
   <link href="/static/fonts/material-symbols.css" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=191" />
+  <link rel="stylesheet" href="/static/style.css?v=192" />
   <link rel="stylesheet" href="/static/vendor/leaflet.css" />
   <style id="loader-critical">
     body.app-loading { overflow: hidden; }
@@ -1020,43 +1020,122 @@
     </div>
   </dialog>
 
+  <dialog class="modal" id="homeJoinModal">
+    <div class="modal-box glass-panel home-create-modal-box">
+      <div class="modal-header home-create-modal-header">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">group_add</span>
+          <h2>Unirse a un proyecto</h2>
+        </div>
+        <button type="button" class="modal-close" id="btnCloseHomeJoin" aria-label="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="homeJoinForm" class="home-create-modal-form space-y-4">
+        <p class="text-xs text-muted leading-relaxed">
+          Ingresa el código numérico de 6 dígitos que te compartió el arquitecto, o pega el enlace completo de la obra.
+        </p>
+        <div class="form-group">
+          <label for="homeJoinTokenInput">Código de acceso o enlace *</label>
+          <div class="relative flex items-center">
+            <input
+              type="text"
+              id="homeJoinTokenInput"
+              required
+              class="w-full text-center font-mono font-bold text-lg tracking-[0.15em] py-2.5 px-3 rounded-lg border bg-surface/40"
+              placeholder="Ej. 849201"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <button
+              type="button"
+              id="btnPasteJoinToken"
+              class="absolute right-2 px-2.5 py-1 text-[11px] font-medium rounded-md bg-white/10 hover:bg-white/15 text-foreground transition-colors cursor-pointer"
+              title="Pegar del portapapeles"
+            >
+              Pegar
+            </button>
+          </div>
+          <small class="text-[11px] text-muted block mt-1">Válido para colaboradores y clientes con cuenta en ARCHITECT.</small>
+        </div>
+        <div class="modal-actions home-create-modal-actions pt-2">
+          <button type="button" class="btn-secondary" id="btnCancelHomeJoin">Cancelar</button>
+          <button type="submit" class="btn-primary flex items-center justify-center gap-2" id="btnSubmitHomeJoin">
+            <span class="material-symbols-outlined text-[18px]">login</span>
+            <span>Unirse al proyecto</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <dialog class="modal" id="homeInviteModal">
     <div class="modal-box glass-panel home-create-modal-box">
       <div class="modal-header home-create-modal-header">
-        <h2>Invitar al proyecto</h2>
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">person_add</span>
+          <h2>Invitar colaboradores</h2>
+        </div>
         <button type="button" class="modal-close" id="btnCloseHomeInvite" aria-label="Cerrar">
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>
-      <form id="homeInviteForm" class="home-create-modal-form">
-        <div class="form-group">
-          <label for="homeInviteEmail">Correo electrónico *</label>
-          <input type="email" id="homeInviteEmail" required placeholder="colaborador@ejemplo.com" />
-        </div>
-        <div class="form-group">
-          <label for="homeInviteRole">Permisos</label>
-          <select id="homeInviteRole" class="w-full rounded-lg border px-3 py-2 text-sm">
-            <option value="editor">Editor — puede subir archivos y crear apartados</option>
-            <option value="viewer">Lector — solo consulta</option>
-          </select>
-        </div>
-        <div class="modal-actions home-create-modal-actions">
-          <button type="button" class="btn-secondary" id="btnCancelHomeInvite">Cancelar</button>
-          <button type="submit" class="btn-primary" id="btnSubmitHomeInvite">Enviar invitación</button>
-        </div>
-      </form>
-      <div id="homeInviteResult" class="home-invite-result hidden space-y-3" hidden>
-        <p class="text-sm leading-relaxed">Comparte esta invitación con <strong id="homeInviteResultEmail"></strong>. Debe iniciar sesión con ese correo (válido 14 días).</p>
-        <div class="rounded-xl border p-3 text-center" style="background: rgba(125,125,125,0.06); border-color: rgba(125,125,125,0.18);">
-          <div class="text-[11px] uppercase tracking-wider text-muted font-bold mb-1">Código para App Móvil</div>
-          <div class="text-2xl font-extrabold font-mono tracking-[0.25em]" id="homeInviteResultCode">------</div>
-        </div>
-        <div class="flex flex-wrap gap-2 items-stretch">
-          <input type="text" readonly id="homeInviteLink" class="flex-1 min-w-0 rounded-lg border px-3 py-2 text-xs font-mono" />
-          <button type="button" class="btn-primary text-xs py-2 px-3 shrink-0" id="btnCopyInviteLink">Copiar enlace web</button>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-primary text-xs py-2 px-4" id="btnCloseInviteResult">Listo</button>
+
+      <div class="home-invite-body">
+        <form id="homeInviteForm" class="home-create-modal-form space-y-3">
+          <p class="text-xs text-muted leading-relaxed">
+            Comparte acceso para que tu equipo o cliente revise etapas, planos, bitácora y apartados de la obra.
+          </p>
+
+          <div class="form-group">
+            <label for="homeInviteRole">Permisos de acceso</label>
+            <select id="homeInviteRole" class="w-full rounded-lg border px-3 py-2 text-sm bg-surface/40">
+              <option value="editor" selected>Colaborador / Editor — Sube archivos, marca apartados y comenta</option>
+              <option value="viewer">Lector / Cliente — Solo consulta avances y documentos</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="homeInviteEmail">Correo electrónico <span class="text-muted text-[11px] font-normal">(opcional)</span></label>
+            <input type="email" id="homeInviteEmail" placeholder="colaborador@ejemplo.com (o déjalo vacío para código general)" class="w-full rounded-lg border px-3 py-2 text-sm bg-surface/40" />
+            <small class="text-[11px] text-muted block mt-1">Si no escribes correo, se generará un código y enlace universal para compartir directamente.</small>
+          </div>
+
+          <div class="modal-actions home-create-modal-actions pt-2">
+            <button type="button" class="btn-secondary" id="btnCancelHomeInvite">Cancelar</button>
+            <button type="submit" class="btn-primary flex items-center justify-center gap-2" id="btnSubmitHomeInvite">
+              <span class="material-symbols-outlined text-[18px]">key</span>
+              <span>Generar invitación</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="homeInviteResult" class="home-invite-result hidden space-y-3.5 pt-1" hidden>
+          <div class="rounded-xl border p-4 text-center bg-white/[0.03] border-white/10">
+            <div class="text-[11px] uppercase tracking-wider text-muted font-bold mb-1">Código de acceso a la obra</div>
+            <div class="text-3xl font-extrabold font-mono tracking-[0.3em] text-primary select-all py-1" id="homeInviteResultCode">------</div>
+            <p class="text-[11px] text-muted mt-1">Válido por 14 días. Ingresar en «Unirse con código» en ARCHITECT Web o Móvil.</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-medium text-foreground block">Enlace directo para compartir:</label>
+            <div class="flex gap-2 items-center">
+              <input type="text" readonly id="homeInviteLink" class="flex-1 min-w-0 rounded-lg border px-3 py-2 text-xs font-mono bg-surface/40 select-all" />
+              <button type="button" class="btn-secondary text-xs py-2 px-3 shrink-0 flex items-center gap-1" id="btnCopyInviteLink" title="Copiar enlace">
+                <span class="material-symbols-outlined text-[16px]">content_copy</span>
+                <span id="btnCopyInviteText">Copiar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" class="btn-secondary text-xs py-2 px-3 flex-1 flex items-center justify-center gap-1.5 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 transition-colors" id="btnShareInviteWhatsApp">
+              <span class="material-symbols-outlined text-[16px]">chat</span>
+              <span>Compartir por WhatsApp</span>
+            </button>
+            <button type="button" class="btn-primary text-xs py-2 px-4 shrink-0" id="btnCloseInviteResult">Listo</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1084,7 +1163,7 @@
   <script src="/static/dialogs.js?v=6"></script>
   <script src="/static/notifications.js?v=4"></script>
   <script src="/static/offline-store.js?v=1"></script>
-  <script src="/static/home-projects.js?v=70"></script>
+  <script src="/static/home-projects.js?v=71"></script>
   <script src="/static/app.js?v=111"></script>
   <script src="/static/pwa.js?v=3" defer></script>
 </body>

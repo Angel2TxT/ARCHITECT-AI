@@ -11943,7 +11943,8 @@ html.dark .home-slots-summary {
 /* Modales de creación Casa hogar (apartado / espacio / invitar) */
 #homeSectionModal,
 #homeSlotModal,
-#homeInviteModal {
+#homeInviteModal,
+#homeJoinModal {
   max-width: min(26rem, calc(100vw - 1.5rem));
   width: calc(100% - 1.5rem);
   border: none;
@@ -11953,7 +11954,8 @@ html.dark .home-slots-summary {
 
 #homeSectionModal::backdrop,
 #homeSlotModal::backdrop,
-#homeInviteModal::backdrop {
+#homeInviteModal::backdrop,
+#homeJoinModal::backdrop {
   background: rgba(0, 0, 0, 0.55);
 }
 
@@ -11980,7 +11982,8 @@ html.dark .home-slots-summary {
 
 #homeSectionModal .modal-close,
 #homeSlotModal .modal-close,
-#homeInviteModal .modal-close {
+#homeInviteModal .modal-close,
+#homeJoinModal .modal-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -11999,13 +12002,15 @@ html.dark .home-slots-summary {
 
 #homeSectionModal .modal-close:hover,
 #homeSlotModal .modal-close:hover,
-#homeInviteModal .modal-close:hover {
+#homeInviteModal .modal-close:hover,
+#homeJoinModal .modal-close:hover {
   background: rgba(128, 128, 128, 0.2);
 }
 
 #homeSectionModal .modal-close .material-symbols-outlined,
 #homeSlotModal .modal-close .material-symbols-outlined,
-#homeInviteModal .modal-close .material-symbols-outlined {
+#homeInviteModal .modal-close .material-symbols-outlined,
+#homeJoinModal .modal-close .material-symbols-outlined {
   font-size: 1.15rem;
 }
 
