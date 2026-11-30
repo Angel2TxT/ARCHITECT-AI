@@ -54,6 +54,45 @@ class HomeProjectInvitesApiTests(unittest.TestCase):
             app.dependency_overrides.pop(get_current_user, None)
             app.dependency_overrides.pop(get_db, None)
 
+    def test_invite_registered_user_creates_pending_invite_and_notifies(self):
+        from unittest.mock import patch
+        from db.models import HomeProject, HomeProjectInvite
+        from services import home_project_service
+
+        owner = User(id=1, email="owner@example.com", full_name="Owner", role="user")
+        target = User(id=2, email="collab@example.com", full_name="Collab", role="user")
+        project = HomeProject(id="proj-1", user_id=1, name="Casa Norte")
+
+        mock_db = MagicMock()
+        # 1) User query -> target, 2) HomeProjectMember query -> None, 3) HomeProjectInvite conflict -> None
+        q_user = MagicMock()
+        q_user.filter.return_value.first.return_value = target
+        q_member = MagicMock()
+        q_member.filter.return_value.first.return_value = None
+        q_invite = MagicMock()
+        q_invite.filter.return_value.first.return_value = None
+        mock_db.query.side_effect = [q_user, q_member, q_invite]
+
+        with (
+            patch.object(home_project_service, "get_home_project", return_value=project),
+            patch.object(home_project_service, "_require_project_owner_or_admin"),
+            patch.object(home_project_service, "assert_can_invite_members"),
+            patch.object(home_project_service, "send_project_invite_email", return_value=True) as mock_mail,
+            patch.object(home_project_service, "notify") as mock_notify,
+            patch.object(home_project_service, "_log_event"),
+        ):
+            res = home_project_service.invite_project_member(
+                mock_db, owner, "proj-1", email="collab@example.com", role="editor"
+            )
+
+        self.assertEqual(res["status"], "invite_created")
+        self.assertTrue(res["email_sent"])
+        self.assertEqual(len(res["token"]), 6)
+        mock_mail.assert_called_once()
+        mock_notify.assert_called_once()
+        added_objs = [call.args[0] for call in mock_db.add.call_args_list]
+        self.assertTrue(any(isinstance(obj, HomeProjectInvite) for obj in added_objs))
+
 
 if __name__ == "__main__":
     unittest.main()

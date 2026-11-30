@@ -2173,7 +2173,8 @@ def invite_project_member(
     except ValueError as exc:
         raise HTTPException(400, "Rol inválido (editor o viewer)") from exc
 
-    # Si se especificó correo, verificar si ya está registrado en la plataforma
+    # Si se especificó correo, verificar si ya es propietario o miembro actual
+    target = None
     if email and "@" in email:
         target = db.query(User).filter(User.email == email).first()
         if target:
@@ -2191,36 +2192,8 @@ def invite_project_member(
                 existing.role = member_role
                 db.commit()
                 return {"status": "member_updated", "email": email, "role": member_role.value}
-            db.add(
-                HomeProjectMember(
-                    project_id=project.id,
-                    user_id=target.id,
-                    role=member_role,
-                )
-            )
-            notify(
-                db,
-                target.id,
-                kind=NotificationKind.home_invite,
-                title=f"Te añadieron a «{project.name}»",
-                body=f"{user.full_name or user.email} te dio acceso como {member_role.value}.",
-                link=home_project_link(project.id),
-                entity_type="home_project",
-                entity_id=project.id,
-                actor_user_id=user.id,
-                metadata={"role": member_role.value},
-            )
-            _log_event(
-                db,
-                project=project,
-                actor_user_id=user.id,
-                event_type=HomeProjectEventType.member_invited,
-                metadata={"email": email, "role": member_role.value, "direct_add": True},
-            )
-            db.commit()
-            return {"status": "member_added", "email": email, "role": member_role.value}
 
-    # Si no tiene correo o es invitación por código abierto:
+    # Siempre crear invitación pendiente (requiere confirmación del invitado, tenga cuenta o no)
     invite_email = email if (email and "@" in email) else f"obra-{secrets.token_hex(4)}@obra.local"
 
     while True:
@@ -2257,12 +2230,32 @@ def invite_project_member(
             role=member_role.value,
             token=token,
         )
+    if target:
+        notify(
+            db,
+            target.id,
+            kind=NotificationKind.home_invite,
+            title=f"Invitación a «{project.name}»",
+            body=(
+                f"{inviter_name} te invitó a colaborar como {member_role.value}. "
+                f"Código: {token}. Acepta la invitación para unirte."
+            ),
+            link=f"/casa-hogar?invite={token}",
+            entity_type="home_project",
+            entity_id=project.id,
+            actor_user_id=user.id,
+            metadata={"role": member_role.value, "token": token},
+        )
     _log_event(
         db,
         project=project,
         actor_user_id=user.id,
         event_type=HomeProjectEventType.member_invited,
-        metadata={"email": email or "código compartido", "role": member_role.value, "email_sent": email_sent},
+        metadata={
+            "email": email or "código compartido",
+            "role": member_role.value,
+            "email_sent": email_sent,
+        },
     )
     db.commit()
     return {
@@ -2270,7 +2263,7 @@ def invite_project_member(
         "email": email or "",
         "role": member_role.value,
         "token": token,
-        "accept_path": f"/api/home-projects/invites/accept",
+        "accept_path": "/api/home-projects/invites/accept",
         "email_sent": email_sent,
     }
 
