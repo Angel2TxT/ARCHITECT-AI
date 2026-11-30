@@ -141,6 +141,9 @@
         <button type="button" class="sidebar-rail-btn" id="railSettings" title="Ajustes" aria-label="Ajustes" data-rail-target="btnSettings">
           <span class="material-symbols-outlined">settings</span>
         </button>
+        <a href="/api/download/apk" class="sidebar-rail-btn text-emerald-400 hover:text-emerald-300" id="railDownloadApk" title="Descargar App Android (.apk)" aria-label="Descargar App Android (.apk)" download="ARCHITECT.apk">
+          <span class="material-symbols-outlined">android</span>
+        </a>
         <div class="sidebar-rail-spacer" aria-hidden="true"></div>
         <button type="button" class="sidebar-rail-btn" id="railAdmin" title="Administración" aria-label="Administración" data-rail-target="btnAdmin" hidden>
           <span class="material-symbols-outlined">admin_panel_settings</span>
@@ -210,6 +213,10 @@
           <span class="text-sm font-medium flex-1 text-left">Notificaciones</span>
           <span class="notif-nav-badge" id="notifNavBadge" hidden>0</span>
         </button>
+        <a href="/api/download/apk" id="btnDownloadApk" class="nav-item flex items-center gap-2.5 rounded-[10px] px-3 py-2 transition-colors text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10" download="ARCHITECT.apk" title="Descargar APK oficial para Android">
+          <span class="material-symbols-outlined text-[20px]">android</span>
+          <span class="text-sm font-medium">App Android (.apk)</span>
+        </a>
       </nav>
 
       <div class="sidebar-chats min-h-0 flex-1 flex-col" id="sidebarChats">
