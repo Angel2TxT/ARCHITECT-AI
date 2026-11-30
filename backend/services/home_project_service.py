@@ -2298,6 +2298,14 @@ def accept_project_invite(db: Session, user: User, token: str) -> HomeProject:
     if invite.expires_at < datetime.utcnow():
         raise HTTPException(410, "El código de invitación ha expirado")
 
+    invite_email = (invite.email or "").strip().lower()
+    user_email = (user.email or "").strip().lower()
+    if invite_email and not invite_email.endswith("@obra.local") and invite_email != user_email:
+        raise HTTPException(
+            403,
+            f"Esta invitación fue enviada a {invite_email}. Inicia sesión con ese correo para aceptarla.",
+        )
+
     existing = (
         db.query(HomeProjectMember)
         .filter(

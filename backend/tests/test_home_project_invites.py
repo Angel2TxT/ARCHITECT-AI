@@ -93,6 +93,28 @@ class HomeProjectInvitesApiTests(unittest.TestCase):
         added_objs = [call.args[0] for call in mock_db.add.call_args_list]
         self.assertTrue(any(isinstance(obj, HomeProjectInvite) for obj in added_objs))
 
+    def test_accept_invite_rejects_different_email(self):
+        from datetime import datetime, timedelta
+        from fastapi import HTTPException
+        from db.models import HomeProjectInvite
+        from services import home_project_service
+
+        other_user = User(id=55, email="otro@example.com", role="user")
+        invite = HomeProjectInvite(
+            project_id="proj-1",
+            email="destinatario@example.com",
+            token="123456",
+            invited_by=1,
+            expires_at=datetime.utcnow() + timedelta(days=7),
+        )
+        mock_db = MagicMock()
+        mock_db.query.return_value.filter.return_value.first.return_value = invite
+
+        with self.assertRaises(HTTPException) as ctx:
+            home_project_service.accept_project_invite(mock_db, other_user, "123456")
+        self.assertEqual(ctx.exception.status_code, 403)
+        self.assertIn("destinatario@example.com", str(ctx.exception.detail))
+
 
 if __name__ == "__main__":
     unittest.main()
