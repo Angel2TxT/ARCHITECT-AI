@@ -471,17 +471,24 @@
   }
 
   function renderActivityBlock(project) {
-    const items = activityEvents.length
-      ? activityEvents
-          .map(
-            (ev) => `
-          <li class="home-activity-item">
-            <p class="home-activity-text">${formatEventLine(ev)}</p>
-            <time class="home-activity-time">${formatShortDate(ev.created_at)}</time>
-          </li>`
-          )
-          .join("")
-      : `<li class="home-activity-empty text-sm opacity-50">Sin actividad registrada aún.</li>`;
+    const items = activityLoading && !activityEvents.length
+      ? Array.from({ length: 5 }, () => `
+          <li class="home-activity-item" style="display:flex; flex-direction:column; gap:6px; padding:10px 0;">
+            <div class="skeleton skeleton-title" style="width: 70%; height: 13px;"></div>
+            <div class="skeleton skeleton-text" style="width: 35%; height: 10px; opacity: 0.6;"></div>
+          </li>
+        `).join("")
+      : (activityEvents.length
+          ? activityEvents
+              .map(
+                (ev) => `
+              <li class="home-activity-item">
+                <p class="home-activity-text">${formatEventLine(ev)}</p>
+                <time class="home-activity-time">${formatShortDate(ev.created_at)}</time>
+              </li>`
+              )
+              .join("")
+          : `<li class="home-activity-empty text-sm opacity-50">Sin actividad registrada aún.</li>`);
 
     return `
       <div class="home-activity-block">
@@ -1072,9 +1079,56 @@
     return analysesPicker;
   }
 
+  function renderProjectsSkeletons(count = 4) {
+    const list = document.querySelector("#homeProjectsList");
+    if (!list) return;
+    list.innerHTML = Array.from({ length: count }, () => `
+      <li class="home-project-item skeleton-project-item">
+        <div class="skeleton skeleton-title" style="width: 72%; height: 15px; margin-bottom: 8px;"></div>
+        <div class="skeleton skeleton-text" style="width: 48%; height: 11px; margin-bottom: 12px; opacity: 0.6;"></div>
+        <div class="skeleton skeleton-pill" style="width: 58%; height: 10px; margin-bottom: 8px; opacity: 0.7;"></div>
+        <div class="skeleton" style="width: 100%; height: 4px; border-radius: 9999px; opacity: 0.5;"></div>
+      </li>
+    `).join("");
+  }
+
+  function renderDetailSkeleton() {
+    const detail = $("#homeProjectsDetail");
+    if (!detail) return;
+    detail.innerHTML = `
+      <div class="skeleton-detail-wrap">
+        <div class="skeleton-detail-header-card">
+          <div class="skeleton skeleton-title" style="width: 50%; height: 22px;"></div>
+          <div class="skeleton skeleton-text" style="width: 35%; height: 13px; opacity: 0.6;"></div>
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <div class="skeleton skeleton-pill" style="width: 90px; height: 32px;"></div>
+            <div class="skeleton skeleton-pill" style="width: 90px; height: 32px;"></div>
+            <div class="skeleton skeleton-pill" style="width: 100px; height: 32px;"></div>
+          </div>
+        </div>
+        <div class="skeleton-rail-wrap">
+          ${Array.from({ length: 9 }, () => '<div class="skeleton skeleton-rail-dot"></div>').join("")}
+        </div>
+        <div class="skeleton-section-grid">
+          ${Array.from({ length: 4 }, () => `
+            <div class="skeleton-section-item">
+              <div class="skeleton skeleton-title" style="width: 60%; height: 16px; margin-bottom: 8px;"></div>
+              <div class="skeleton skeleton-text" style="width: 90%; height: 11px; margin-bottom: 6px; opacity: 0.6;"></div>
+              <div class="skeleton skeleton-text" style="width: 75%; height: 11px; opacity: 0.4;"></div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
   async function loadProjects(opts) {
     const preferNetwork = !opts || opts.preferNetwork !== false;
     wireOfflineListeners();
+    if (!projects || !projects.length) {
+      renderProjectsSkeletons(4);
+      renderDetailSkeleton();
+    }
     try {
       if (preferNetwork && isAppOnline()) {
         const res = await PlanoAuth.apiFetch("/api/home-projects");

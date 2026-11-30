@@ -2219,8 +2219,59 @@
     loadSection(false);
   }
 
+  function renderSectionSkeleton(sectionId) {
+    if (!sectionRoot) return;
+    if (sectionId === "overview" || sectionId === "welcome") {
+      sectionRoot.innerHTML = `
+        <div class="skeleton-admin-grid">
+          ${Array.from({ length: 4 }, () => `
+            <div class="skeleton-stat-card">
+              <div class="skeleton skeleton-title" style="width: 55%; height: 14px; margin-bottom: 8px;"></div>
+              <div class="skeleton skeleton-title" style="width: 40%; height: 28px; margin-bottom: 6px;"></div>
+              <div class="skeleton skeleton-text" style="width: 65%; height: 10px; opacity: 0.6;"></div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="skeleton-table-card" style="margin-top: 1.5rem;">
+          <div class="skeleton skeleton-title" style="width: 30%; height: 18px; margin-bottom: 1rem;"></div>
+          ${Array.from({ length: 5 }, () => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.04);">
+              <div class="skeleton skeleton-text" style="width: 30%; height: 12px;"></div>
+              <div class="skeleton skeleton-text" style="width: 20%; height: 12px; opacity: 0.6;"></div>
+              <div class="skeleton skeleton-pill" style="width: 60px; height: 18px;"></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    } else {
+      sectionRoot.innerHTML = `
+        <div class="skeleton-table-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.25rem;">
+            <div class="skeleton skeleton-title" style="width: 35%; height: 20px;"></div>
+            <div class="skeleton skeleton-pill" style="width: 140px; height: 32px;"></div>
+          </div>
+          <div style="display:flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div class="skeleton skeleton-text" style="width: 25%; height: 12px;"></div>
+            <div class="skeleton skeleton-text" style="width: 30%; height: 12px;"></div>
+            <div class="skeleton skeleton-text" style="width: 20%; height: 12px;"></div>
+            <div class="skeleton skeleton-text" style="width: 15%; height: 12px;"></div>
+          </div>
+          ${Array.from({ length: 6 }, () => `
+            <div style="display:flex; gap: 12px; align-items:center; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
+              <div class="skeleton skeleton-text" style="width: 25%; height: 11px;"></div>
+              <div class="skeleton skeleton-text" style="width: 30%; height: 11px; opacity: 0.7;"></div>
+              <div class="skeleton skeleton-pill" style="width: 70px; height: 20px;"></div>
+              <div class="skeleton skeleton-text" style="width: 15%; height: 11px; opacity: 0.5;"></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+  }
+
   async function loadSection(force) {
     showError("");
+    renderSectionSkeleton(currentSection);
     setStatus("Cargando…");
     renderSidebar();
     try {

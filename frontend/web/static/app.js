@@ -798,6 +798,44 @@ async function initAuthenticatedApp(skipWorkspace = false) {
   setInterval(measureLatency, 15000);
 }
 
+function renderChatListSkeletons(count = 5) {
+  const list = $("#chatList");
+  const empty = $("#chatListEmpty");
+  const panel = $("#sidebarChats");
+  if (!list) return;
+  if (panel) panel.hidden = false;
+  if (empty) empty.hidden = true;
+  list.innerHTML = Array.from({ length: count }, () => `
+    <li class="skeleton-chat-item">
+      <div class="skeleton skeleton-title" style="width: 75%; height: 14px; margin-bottom: 4px;"></div>
+      <div class="skeleton skeleton-text" style="width: 45%; height: 11px;"></div>
+    </li>
+  `).join("");
+}
+
+function renderMessagesSkeleton() {
+  const messages = $("#messages");
+  if (!messages) return;
+  messages.innerHTML = `
+    <div class="skeleton-message-wrap">
+      <div class="skeleton-message user">
+        <div class="skeleton skeleton-message-bubble" style="width: 55%; max-width: 280px; height: 38px;"></div>
+      </div>
+      <div class="skeleton-message assistant">
+        <div class="skeleton skeleton-avatar"></div>
+        <div class="skeleton skeleton-message-bubble" style="width: 85%; max-width: 520px; height: 76px;"></div>
+      </div>
+      <div class="skeleton-message user">
+        <div class="skeleton skeleton-message-bubble" style="width: 45%; max-width: 220px; height: 38px;"></div>
+      </div>
+      <div class="skeleton-message assistant">
+        <div class="skeleton skeleton-avatar"></div>
+        <div class="skeleton skeleton-message-bubble" style="width: 75%; max-width: 440px; height: 60px;"></div>
+      </div>
+    </div>
+  `;
+}
+
 async function loadChats() {
   if (!CHAT_PERSISTENCE_ENABLED && !isGuestMode) {
     chats = [];
@@ -809,6 +847,7 @@ async function loadChats() {
     renderChatList();
     return;
   }
+  renderChatListSkeletons(5);
   try {
     const res = await PlanoAuth.apiFetch("/api/chats");
     const rows = await res.json();
@@ -1068,6 +1107,12 @@ async function showChat(chat) {
     updateLayoutMode();
     renderChatList();
     return;
+  }
+
+  if (!chat.messages || !chat.messages.length) {
+    welcome.hidden = true;
+    messages.hidden = false;
+    renderMessagesSkeleton();
   }
 
   try {
@@ -3183,6 +3228,10 @@ function showTyping() {
         </div>
         <div class="thinking-track">
           <div class="thinking-beam"></div>
+        </div>
+        <div class="thinking-skeleton-lines" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+          <div class="skeleton skeleton-text" style="width: 82%; height: 9px; opacity: 0.6;"></div>
+          <div class="skeleton skeleton-text" style="width: 55%; height: 9px; opacity: 0.4;"></div>
         </div>
       </div>
     </div>
