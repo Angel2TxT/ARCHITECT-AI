@@ -464,9 +464,9 @@ class _SplashViewState extends State<SplashView>
             ),
             const SizedBox(height: 12),
             Text(
-              'En teléfono físico usa la IP de tu PC, por ejemplo:\n'
-              'http://192.168.0.104:8000\n'
-              '(misma red Wi‑Fi; no uses 10.0.2.2 ni localhost)',
+              'Servidor predeterminado:\n'
+              '${AppConfig.defaultProductionUrl}\n'
+              '(o ingresa otra URL si estás en entorno de pruebas)',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colorScheme.onSurfaceVariant,

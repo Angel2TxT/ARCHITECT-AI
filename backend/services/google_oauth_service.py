@@ -16,6 +16,7 @@ from services.auth_service import ALGORITHM, SECRET_KEY
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
+GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 
 OAUTH_STATE_EXPIRE_MINUTES = 10
 
@@ -114,7 +115,8 @@ def normalize_google_profile(profile: dict) -> dict:
     email = (profile.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(400, "Google no devolvió un correo electrónico")
-    if profile.get("email_verified") is False:
+    email_verified = profile.get("email_verified")
+    if email_verified is False or str(email_verified).lower() == "false":
         raise HTTPException(400, "El correo de Google no está verificado")
     sub = str(profile.get("sub") or "").strip()
     if not sub:
@@ -127,3 +129,41 @@ def normalize_google_profile(profile: dict) -> dict:
         "full_name": name,
         "avatar_url": avatar,
     }
+
+
+def _allowed_google_audiences() -> set[str]:
+    allowed: set[str] = set()
+    main_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    if main_id:
+        allowed.add(main_id)
+    extra = os.getenv("GOOGLE_MOBILE_CLIENT_IDS", "").strip()
+    if extra:
+        for item in extra.split(","):
+            val = item.strip()
+            if val:
+                allowed.add(val)
+    return allowed
+
+
+async def verify_google_id_token(id_token: str) -> dict:
+    """Valida un id_token de Google Sign-In nativo y devuelve el perfil normalizado."""
+    token = (id_token or "").strip()
+    if not token:
+        raise HTTPException(400, "Token de Google requerido")
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        res = await client.get(
+            GOOGLE_TOKENINFO_URL,
+            params={"id_token": token},
+        )
+    if res.status_code != 200:
+        raise HTTPException(401, "Token de Google inválido o expirado")
+
+    data = res.json()
+    allowed_auds = _allowed_google_audiences()
+    aud = str(data.get("aud") or "").strip()
+    azp = str(data.get("azp") or "").strip()
+    if allowed_auds and aud not in allowed_auds and azp not in allowed_auds:
+        raise HTTPException(401, "El token de Google no corresponde a esta aplicación")
+
+    return normalize_google_profile(data)

@@ -21,9 +21,11 @@ class AuthService extends ChangeNotifier {
 
   UserModel? _currentUser;
   SubscriptionModel? _subscription;
+  String? _googleClientId;
 
   UserModel? get currentUser => _currentUser;
   SubscriptionModel? get subscription => _subscription;
+  String? get googleClientId => _googleClientId;
 
   VoidCallback? onSessionExpired;
 
@@ -190,9 +192,29 @@ class AuthService extends ChangeNotifier {
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         '/api/auth/google/enabled',
       );
-      return response.data?['enabled'] == true;
+      final data = response.data ?? {};
+      final clientId = (data['client_id'] as String?)?.trim();
+      if (clientId != null && clientId.isNotEmpty) {
+        _googleClientId = clientId;
+      }
+      return data['enabled'] == true;
     } on DioException {
       return false;
+    }
+  }
+
+  Future<AuthResponse> loginWithGoogleIdToken(String idToken) async {
+    try {
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        '/api/mobile/google-login',
+        data: {'id_token': idToken},
+      );
+      final auth = AuthResponse.fromJson(response.data ?? {});
+      await _persistSession(auth);
+      await _push?.syncTokenWithBackend(force: true);
+      return auth;
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
     }
   }
 

@@ -90,3 +90,52 @@ def test_mobile_app_blocks_free_and_starter_allows_pro_enterprise(monkeypatch):
     subscription_service.assert_can_use_mobile_app(None, admin_user)
 
 
+def test_mobile_google_login_requires_valid_body():
+    client = TestClient(app)
+    response = client.post("/api/mobile/google-login", json={"id_token": "short"})
+    assert response.status_code == 422
+
+
+def test_mobile_google_login_success(monkeypatch):
+    from types import SimpleNamespace
+    from api.routes import mobile as mobile_routes
+    from db.database import get_db
+
+    async def _fake_verify(_token: str):
+        return {
+            "email": "google.user@test.com",
+            "oauth_subject": "sub-123",
+            "full_name": "Google User",
+            "avatar_url": None,
+        }
+
+    fake_user = SimpleNamespace(id=77, email="google.user@test.com")
+    monkeypatch.setattr(mobile_routes, "verify_google_id_token", _fake_verify)
+    monkeypatch.setattr(mobile_routes, "find_or_create_google_user", lambda _db, _p: fake_user)
+    monkeypatch.setattr(mobile_routes, "assert_can_use_mobile_app", lambda _db, _u: None)
+    monkeypatch.setattr(
+        mobile_routes,
+        "_auth_response",
+        lambda _db, _u: SimpleNamespace(
+            access_token="jwt-token-abc",
+            token_type="bearer",
+            user={"id": 77, "email": "google.user@test.com"},
+            subscription={"plan": "pro"},
+        ),
+    )
+    app.dependency_overrides[get_db] = lambda: None
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/api/mobile/google-login",
+            json={"id_token": "x" * 30},
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["ok"] is True
+        assert payload["access_token"] == "jwt-token-abc"
+        assert payload["user"]["email"] == "google.user@test.com"
+    finally:
+        app.dependency_overrides.clear()
+
+

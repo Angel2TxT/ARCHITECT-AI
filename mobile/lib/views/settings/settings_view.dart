@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:movil_architect/controllers/dashboard_controller.dart';
 import 'package:movil_architect/controllers/settings_controller.dart';
-import 'package:movil_architect/core/config/app_config.dart';
 import 'package:movil_architect/core/theme/app_colors.dart';
 import 'package:movil_architect/core/theme/architect_theme_tokens.dart';
 import 'package:movil_architect/core/utils/app_notifications.dart';
@@ -11,7 +10,6 @@ import 'package:movil_architect/views/billing/usage_limits_view.dart';
 import 'package:movil_architect/views/dashboard/widgets/dashboard_drawer.dart';
 import 'package:movil_architect/views/legal/legal_views.dart';
 import 'package:movil_architect/views/login/login_view.dart';
-import 'package:movil_architect/views/login/widgets/login_widgets.dart';
 import 'package:movil_architect/views/profile/profile_view.dart';
 import 'package:movil_architect/views/support/support_list_view.dart';
 
@@ -64,26 +62,6 @@ class _SettingsViewState extends State<SettingsView> {
       _dashboardController.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> _saveServer() async {
-    final ok = await _settingsController.save();
-    if (!mounted) return;
-    if (ok && _settingsController.successMessage != null) {
-      AppNotifications.success(context, _settingsController.successMessage!);
-    } else if (_settingsController.errorMessage != null) {
-      AppNotifications.error(context, _settingsController.errorMessage!);
-    }
-  }
-
-  Future<void> _testConnection() async {
-    await _settingsController.testConnection();
-    if (!mounted) return;
-    if (_settingsController.successMessage != null) {
-      AppNotifications.success(context, _settingsController.successMessage!);
-    } else if (_settingsController.errorMessage != null) {
-      AppNotifications.error(context, _settingsController.errorMessage!);
-    }
   }
 
   Future<void> _logout() async {
@@ -342,66 +320,6 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     );
                   },
-                ),
-                const SizedBox(height: 28),
-                const _SectionTitle('Servidor'),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: cardColor,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'URL del backend',
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'API local (Docker): ${AppConfig.defaultServerUrl()}\n'
-                        'Enciende el backend con Docker en el puerto 8000.\n'
-                        'Emulador Android: http://10.0.2.2:8000',
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      LoginPillField(
-                        controller: _settingsController.urlController,
-                        hint: 'URL DEL SERVIDOR',
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                      ),
-                      const SizedBox(height: 14),
-                      OutlinedButton(
-                        onPressed: _settingsController.isTesting
-                            ? null
-                            : _testConnection,
-                        child: _settingsController.isTesting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Probar conexión'),
-                      ),
-                      const SizedBox(height: 10),
-                      LoginPrimaryButton(
-                        label: 'Guardar servidor',
-                        isLoading: _settingsController.isLoading,
-                        onPressed: _saveServer,
-                      ),
-                    ],
-                  ),
                 ),
                 const SizedBox(height: 24),
                 FilledButton.icon(

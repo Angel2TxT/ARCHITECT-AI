@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:movil_architect/core/app_services.dart';
 import 'package:movil_architect/core/network/api_exception.dart';
 import 'package:movil_architect/models/user_credentials.dart';
@@ -10,12 +11,8 @@ class LoginController extends ChangeNotifier {
 
   final AuthService _authService;
 
-  final TextEditingController emailController = TextEditingController(
-    text: 'admin@architect.local',
-  );
-  final TextEditingController passwordController = TextEditingController(
-    text: 'admin123',
-  );
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -84,6 +81,54 @@ class LoginController extends ChangeNotifier {
       return false;
     } catch (_) {
       _errorMessage = 'No se pudo iniciar sesión. Intenta de nuevo.';
+      return false;
+    } finally {
+      _isLoading = false;
+      _notify();
+    }
+  }
+
+  Future<bool> signInWithGoogle() async {
+    _isLoading = true;
+    _errorMessage = null;
+    _notify();
+    try {
+      await AppServices.instance.apiClient.refreshBaseUrl();
+      if (_authService.googleClientId == null ||
+          _authService.googleClientId!.isEmpty) {
+        await _authService.isGoogleEnabled();
+      }
+      final serverClientId = _authService.googleClientId;
+      final googleSignIn = GoogleSignIn(
+        scopes: const ['email', 'profile'],
+        serverClientId:
+            (serverClientId != null && serverClientId.isNotEmpty)
+                ? serverClientId
+                : null,
+      );
+      try {
+        await googleSignIn.signOut();
+      } catch (_) {}
+
+      final account = await googleSignIn.signIn();
+      if (account == null) {
+        return false;
+      }
+      final googleAuth = await account.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        _errorMessage =
+            'No se recibió el token de Google. Verifica el SHA-1 en Firebase.';
+        return false;
+      }
+      await _authService.loginWithGoogleIdToken(idToken);
+      return !_disposed;
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+      return false;
+    } catch (error) {
+      debugPrint('Google Sign-In error: $error');
+      _errorMessage = 'No se pudo iniciar sesión con Google.';
       return false;
     } finally {
       _isLoading = false;

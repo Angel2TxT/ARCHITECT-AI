@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from api.deps import get_current_user
 from api.routes.analyze import analyze as analyze_endpoint
 from api.routes.auth import (
+    _auth_response,
     _user_out,
     login as login_endpoint,
     patch_me as patch_me_endpoint,
@@ -24,10 +25,12 @@ from services.fcm_service import (
     register_device_token,
     unregister_device_token,
 )
+from services.google_oauth_service import verify_google_id_token
 from services.subscription_service import (
     assert_can_use_mobile_app,
     subscription_payload,
 )
+from services.user_oauth_service import find_or_create_google_user
 
 router = APIRouter(prefix="/api/mobile", tags=["mobile"])
 
@@ -35,6 +38,10 @@ router = APIRouter(prefix="/api/mobile", tags=["mobile"])
 class DeviceTokenBody(BaseModel):
     token: str = Field(..., min_length=10, max_length=512)
     platform: Literal["android", "ios", "web"] = "android"
+
+
+class GoogleLoginBody(BaseModel):
+    id_token: str = Field(..., min_length=20)
 
 
 @router.get("/health")
@@ -89,6 +96,25 @@ def mobile_login(
         user = db.query(User).filter(User.id == user_id).first()
         if user:
             assert_can_use_mobile_app(db, user)
+    return {
+        "ok": True,
+        "access_token": result.access_token,
+        "token_type": result.token_type,
+        "user": result.user,
+        "subscription": result.subscription,
+    }
+
+
+@router.post("/google-login")
+async def mobile_google_login(
+    body: GoogleLoginBody,
+    db: Annotated[Session, Depends(get_db)],
+):
+    """Inicia sesión o registra con Google Sign-In nativo usando id_token."""
+    profile = await verify_google_id_token(body.id_token)
+    user = find_or_create_google_user(db, profile)
+    assert_can_use_mobile_app(db, user)
+    result = _auth_response(db, user)
     return {
         "ok": True,
         "access_token": result.access_token,

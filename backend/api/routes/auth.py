@@ -222,7 +222,10 @@ def verification_status_route(
 
 @router.get("/google/enabled")
 def google_enabled():
-    return {"enabled": google_oauth_configured()}
+    return {
+        "enabled": google_oauth_configured(),
+        "client_id": os.getenv("GOOGLE_CLIENT_ID", "").strip(),
+    }
 
 
 @router.get("/google")

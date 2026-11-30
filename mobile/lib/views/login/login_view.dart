@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:movil_architect/controllers/login_controller.dart';
-import 'package:movil_architect/core/app_services.dart';
 import 'package:movil_architect/core/theme/app_colors.dart';
 import 'package:movil_architect/core/utils/app_notifications.dart';
 import 'package:movil_architect/views/auth/forgot_password_view.dart';
-import 'package:movil_architect/views/auth/google_auth_view.dart';
 import 'package:movil_architect/views/dashboard/dashboard_view.dart';
 import 'package:movil_architect/views/guest/guest_view.dart';
 import 'package:movil_architect/views/login/widgets/login_widgets.dart';
@@ -35,20 +33,15 @@ class _LoginViewState extends State<LoginView> {
   }
 
   Future<void> _handleGoogle() async {
-    final result = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => GoogleAuthView(
-          startUrl: AppServices.instance.authService.googleAuthUrl(),
-        ),
-      ),
-    );
-    if (!mounted || result == null) return;
-    if (result.startsWith('error:')) {
-      AppNotifications.error(context, result.substring(6));
+    final ok = await _controller.signInWithGoogle();
+    if (!mounted) return;
+    if (!ok) {
+      final msg = _controller.errorMessage;
+      if (msg != null && msg.isNotEmpty) {
+        AppNotifications.error(context, msg);
+      }
       return;
     }
-    if (!await _controller.completeGoogle(result)) return;
-    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => const DashboardView()),
     );
