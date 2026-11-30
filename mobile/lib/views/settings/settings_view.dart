@@ -3,6 +3,7 @@ import 'package:movil_architect/controllers/dashboard_controller.dart';
 import 'package:movil_architect/controllers/settings_controller.dart';
 import 'package:movil_architect/core/config/app_config.dart';
 import 'package:movil_architect/core/theme/app_colors.dart';
+import 'package:movil_architect/core/theme/architect_theme_tokens.dart';
 import 'package:movil_architect/core/utils/app_notifications.dart';
 import 'package:movil_architect/models/auth_models.dart';
 import 'package:movil_architect/views/billing/billing_view.dart';
@@ -196,6 +197,7 @@ class _SettingsViewState extends State<SettingsView> {
         title: Text(
           'Ajustes',
           style: TextStyle(
+            fontFamily: ArchitectThemeTokens.textFontFamily,
             color: colorScheme.onSurface,
             fontWeight: FontWeight.w800,
           ),

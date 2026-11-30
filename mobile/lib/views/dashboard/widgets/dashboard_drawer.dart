@@ -36,6 +36,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   final _searchFocusNode = FocusNode();
   String? _selectedChatId;
   bool _chatsExpanded = true;
+  bool _showSearch = false;
 
   @override
   void initState() {
@@ -57,6 +58,21 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     super.dispose();
   }
 
+  void _toggleSearch() {
+    setState(() {
+      _showSearch = !_showSearch;
+      if (!_showSearch) {
+        _searchController.clear();
+        _searchFocusNode.unfocus();
+      }
+    });
+    if (_showSearch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocusNode.requestFocus();
+      });
+    }
+  }
+
   List<ChatSummary> get _filteredChats {
     final query = _searchController.text.trim().toLowerCase();
     final items = widget.controller.chats.where((item) {
@@ -71,10 +87,8 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
 
   Future<void> _confirmDelete(ChatSummary chat) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cancelBg =
-        isDark ? const Color(0xFF3E3E44) : const Color(0xFF6B6B73);
-    final dangerBg =
-        isDark ? const Color(0xFFD9383A) : const Color(0xFFC8282A);
+    final cancelBg = isDark ? const Color(0xFF3E3E44) : const Color(0xFF6B6B73);
+    final dangerBg = isDark ? const Color(0xFFD9383A) : const Color(0xFFC8282A);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -140,10 +154,7 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
       }
     } catch (_) {
       if (!mounted) return;
-      AppNotifications.error(
-        context,
-        'No se pudo eliminar la conversación',
-      );
+      AppNotifications.error(context, 'No se pudo eliminar la conversación');
     }
   }
 
@@ -153,7 +164,10 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     widget.onChatOpen(chat.id);
   }
 
-  Future<void> _togglePinChat(ChatSummary chat, {required bool wasPinned}) async {
+  Future<void> _togglePinChat(
+    ChatSummary chat, {
+    required bool wasPinned,
+  }) async {
     await widget.controller.togglePinChat(chat.id);
     if (!mounted) return;
     setState(() {});
@@ -163,15 +177,11 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
     );
   }
 
-  Future<void> _showChatOptions(
-    ChatSummary chat,
-    Offset globalPosition,
-  ) async {
+  Future<void> _showChatOptions(ChatSummary chat, Offset globalPosition) async {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = ArchitectThemeTokens.of(context);
     final isPinned = widget.controller.isChatPinned(chat.id);
-    final overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
 
     final selected = await showMenu<String>(
       context: context,
@@ -229,14 +239,25 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
   @override
   Widget build(BuildContext context) {
     final tokens = ArchitectThemeTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final drawerWidth =
-        (MediaQuery.sizeOf(context).width * 0.82).clamp(288.0, 340.0);
+    final drawerWidth = (MediaQuery.sizeOf(context).width * 0.82).clamp(
+      288.0,
+      340.0,
+    );
+
+    const drawerRadius = BorderRadius.horizontal(right: Radius.circular(24));
 
     return Drawer(
       backgroundColor: tokens.drawerBackground,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      shape: RoundedRectangleBorder(
+        borderRadius: drawerRadius,
+        side: isDark
+            ? BorderSide(color: tokens.borderSubtle, width: 1)
+            : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
       width: drawerWidth,
       child: SafeArea(
         child: ListenableBuilder(
@@ -246,18 +267,18 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
             final userLabel = user?.fullName.trim().isNotEmpty == true
                 ? user!.fullName.trim()
                 : (user?.email.trim().isNotEmpty == true
-                    ? user!.email.trim()
-                    : 'Usuario');
+                      ? user!.email.trim()
+                      : 'Usuario');
             final userInitial = user?.fullName.trim().isNotEmpty == true
                 ? user!.fullName.trim()[0].toUpperCase()
                 : (user?.email.trim().isNotEmpty == true
-                    ? user!.email.trim()[0].toUpperCase()
-                    : 'U');
+                      ? user!.email.trim()[0].toUpperCase()
+                      : 'U');
             final rawAvatar = user?.avatarUrl?.trim();
             final avatarUrl = (rawAvatar != null && rawAvatar.isNotEmpty)
                 ? (rawAvatar.startsWith('http')
-                    ? rawAvatar
-                    : '${AppServices.instance.apiClient.dio.options.baseUrl}$rawAvatar')
+                      ? rawAvatar
+                      : '${AppServices.instance.apiClient.dio.options.baseUrl}$rawAvatar')
                 : null;
 
             final chats = _filteredChats;
@@ -275,19 +296,21 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _DrawerBrandHeader(
-                  onClose: () => Navigator.of(context).pop(),
+                  isSearchOpen: _showSearch,
+                  onSearchTap: _toggleSearch,
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: _DrawerSearchBar(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    onClear: () {
-                      _searchController.clear();
-                      _searchFocusNode.requestFocus();
-                    },
+                if (_showSearch)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                    child: _DrawerSearchBar(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      onClear: () {
+                        _searchController.clear();
+                        _searchFocusNode.requestFocus();
+                      },
+                    ),
                   ),
-                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Column(
@@ -468,9 +491,13 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
 }
 
 class _DrawerBrandHeader extends StatelessWidget {
-  const _DrawerBrandHeader({required this.onClose});
+  const _DrawerBrandHeader({
+    required this.onSearchTap,
+    required this.isSearchOpen,
+  });
 
-  final VoidCallback onClose;
+  final VoidCallback onSearchTap;
+  final bool isSearchOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -507,15 +534,19 @@ class _DrawerBrandHeader extends StatelessWidget {
           ),
           Semantics(
             button: true,
-            label: 'Cerrar menú',
+            label: isSearchOpen
+                ? 'Ocultar buscador de conversaciones'
+                : 'Buscar conversaciones',
             child: IconButton(
-              onPressed: onClose,
-              tooltip: 'Cerrar menú',
+              onPressed: onSearchTap,
+              tooltip: isSearchOpen
+                  ? 'Ocultar buscador'
+                  : 'Buscar conversaciones',
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               icon: Icon(
-                Icons.close_rounded,
-                size: 20,
-                color: tokens.textSecondary,
+                Icons.search_rounded,
+                size: 22,
+                color: isSearchOpen ? tokens.accent : tokens.textSecondary,
               ),
             ),
           ),
@@ -720,18 +751,14 @@ class _DrawerNavItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               child: Row(
                 children: [
-                  Icon(
-                    icon,
-                    color: tokens.textPrimary,
-                    size: 20,
-                  ),
+                  Icon(icon, color: tokens.textPrimary, size: 20),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: ArchitectThemeTokens.appleText(
+                      style: ArchitectThemeTokens.appleDisplay(
                         color: tokens.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
@@ -774,7 +801,8 @@ class _SectionHeader extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: '$title, $count conversaciones. ${expanded ? 'Contraer' : 'Expandir'}',
+      label:
+          '$title, $count conversaciones. ${expanded ? 'Contraer' : 'Expandir'}',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -791,7 +819,7 @@ class _SectionHeader extends StatelessWidget {
                       children: [
                         Text(
                           title.toUpperCase(),
-                          style: ArchitectThemeTokens.appleText(
+                          style: ArchitectThemeTokens.appleDisplay(
                             color: tokens.textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -807,7 +835,9 @@ class _SectionHeader extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               letterSpacing: 0,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -887,9 +917,7 @@ class _ChatHistoryTile extends StatelessWidget {
       final box = targetContext.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return;
       final origin = box.localToGlobal(Offset.zero);
-      onOptionsTap!(
-        origin + Offset(box.size.width - 12, box.size.height / 2),
-      );
+      onOptionsTap!(origin + Offset(box.size.width - 12, box.size.height / 2));
     }
 
     return Padding(
@@ -973,7 +1001,9 @@ class _ChatHistoryTile extends StatelessWidget {
                               color: tokens.textSecondary,
                               fontSize: 13,
                               fontWeight: FontWeight.w400,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -985,7 +1015,8 @@ class _ChatHistoryTile extends StatelessWidget {
                           button: true,
                           label: 'Opciones de $title',
                           child: IconButton(
-                            onPressed: () => triggerOptionsFromWidget(btnContext),
+                            onPressed: () =>
+                                triggerOptionsFromWidget(btnContext),
                             tooltip: 'Opciones',
                             constraints: const BoxConstraints(
                               minWidth: 40,

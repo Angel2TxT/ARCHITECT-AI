@@ -32,6 +32,7 @@ class _DashboardViewState extends State<DashboardView> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   late final DashboardController _controller;
   final _scrollController = ScrollController();
+  final _askFocusNode = FocusNode();
   ChatController? _chatController;
   int _newChatSeed = 0;
 
@@ -40,19 +41,34 @@ class _DashboardViewState extends State<DashboardView> {
     super.initState();
     _controller = DashboardController();
     _controller.load().then((_) {
+      if (!mounted) return;
       final chatId = widget.initialChatId;
-      if (chatId != null && chatId.isNotEmpty && mounted) {
+      if (chatId != null && chatId.isNotEmpty) {
         _activateChat(chatId);
+      } else if (_controller.state == DashboardState.success) {
+        _requestAskFocus();
       }
     });
   }
 
   @override
   void dispose() {
+    _askFocusNode.dispose();
     _scrollController.dispose();
     _chatController?.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _requestAskFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _askFocusNode.requestFocus();
+    });
+    Future.delayed(const Duration(milliseconds: 220), () {
+      if (!mounted || _askFocusNode.hasFocus) return;
+      _askFocusNode.requestFocus();
+    });
   }
 
   void _scrollToBottom() {
@@ -141,6 +157,7 @@ class _DashboardViewState extends State<DashboardView> {
     _controller.askController.clear();
     _controller.clearPendingPlano();
     if (mounted) setState(() {});
+    _requestAskFocus();
   }
 
   void _startNewChat() {
@@ -149,21 +166,20 @@ class _DashboardViewState extends State<DashboardView> {
 
   void _openCasaHogar() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const HomeProjectsListView(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const HomeProjectsListView()),
     );
   }
 
   void _openPlans() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const BillingView(),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const BillingView()));
   }
 
-  Future<void> _openAnalyze({File? initialFile, String? initialFileName}) async {
+  Future<void> _openAnalyze({
+    File? initialFile,
+    String? initialFileName,
+  }) async {
     final file = initialFile ?? _controller.pendingPlanoFile;
     final name = initialFileName ?? _controller.pendingPlanoName;
     if (file == null) return;
@@ -172,10 +188,7 @@ class _DashboardViewState extends State<DashboardView> {
 
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AnalyzeView(
-          initialFile: file,
-          initialFileName: name,
-        ),
+        builder: (_) => AnalyzeView(initialFile: file, initialFileName: name),
       ),
     );
     if (mounted) await _controller.load(refresh: true);
@@ -274,8 +287,8 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   Future<void> _sendPlanoAnalysis() async {
-    final inputController = _chatController?.messageController ??
-        _controller.askController;
+    final inputController =
+        _chatController?.messageController ?? _controller.askController;
     final message = inputController.text.trim();
     inputController.clear();
 
@@ -335,41 +348,41 @@ class _DashboardViewState extends State<DashboardView> {
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      children: [
-        if (name != null && pending != null)
-          UserPlanoMessageGroup(
-            fileName: name,
-            file: _controller.displayPlanoFile,
-            text: pending,
-            onDismissPlano: null,
-            onPlanoTap: null,
-          )
-        else if (pending != null)
-          ChatMessageBubble(
-            message: ChatMessage(
-              id: -1,
-              role: 'user',
-              content: MessageContent(text: pending),
-              createdAt: DateTime.now(),
-            ),
-          ),
-        if (_controller.isSendingAsk) const TypingIndicatorBubble(),
-        if (_controller.isAnalyzingPlano) ...[
-          const TypingIndicatorBubble(),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'Analizando plano…',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+        children: [
+          if (name != null && pending != null)
+            UserPlanoMessageGroup(
+              fileName: name,
+              file: _controller.displayPlanoFile,
+              text: pending,
+              onDismissPlano: null,
+              onPlanoTap: null,
+            )
+          else if (pending != null)
+            ChatMessageBubble(
+              message: ChatMessage(
+                id: -1,
+                role: 'user',
+                content: MessageContent(text: pending),
+                createdAt: DateTime.now(),
               ),
             ),
-          ),
+          if (_controller.isSendingAsk) const TypingIndicatorBubble(),
+          if (_controller.isAnalyzingPlano) ...[
+            const TypingIndicatorBubble(),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Analizando plano…',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
       ),
     );
   }
@@ -382,7 +395,8 @@ class _DashboardViewState extends State<DashboardView> {
           if (_chatController!.state == ChatState.error) {
             return AppErrorView(
               message: _chatController!.errorMessage ?? 'Error al cargar',
-              onRetry: () => _chatController!.load().then((_) => _scrollToBottom()),
+              onRetry: () =>
+                  _chatController!.load().then((_) => _scrollToBottom()),
               retryLabel: 'Reintentar',
             );
           }
@@ -393,13 +407,15 @@ class _DashboardViewState extends State<DashboardView> {
             controller: _chatController!,
             scrollController: _scrollController,
             pendingMessage: _controller.pendingAskMessage,
-            isWaitingResponse: _controller.isSendingAsk ||
-                _controller.isAnalyzingPlano,
+            isWaitingResponse:
+                _controller.isSendingAsk || _controller.isAnalyzingPlano,
             isAnalyzingPlano: _controller.isAnalyzingPlano,
-            pendingPlanoFile:
-                _showPlanoInChat ? _controller.displayPlanoFile : null,
-            pendingPlanoName:
-                _showPlanoInChat ? _controller.displayPlanoName : null,
+            pendingPlanoFile: _showPlanoInChat
+                ? _controller.displayPlanoFile
+                : null,
+            pendingPlanoName: _showPlanoInChat
+                ? _controller.displayPlanoName
+                : null,
             onDismissPendingPlano: null,
             onPendingPlanoTap: null,
             onRefresh: _refreshDashboard,
@@ -417,19 +433,21 @@ class _DashboardViewState extends State<DashboardView> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: DashboardHero(
-          key: ValueKey('hero_$_newChatSeed'),
-        ),
+        child: DashboardHero(key: ValueKey('hero_$_newChatSeed')),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       key: _scaffoldKey,
       resizeToAvoidBottomInset: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: isDark
+          ? const Color(0xFF0B0B0B)
+          : Theme.of(context).scaffoldBackgroundColor,
       drawer: DashboardDrawer(
         controller: _controller,
         onNewChat: _startNewChat,
@@ -491,7 +509,9 @@ class _DashboardViewState extends State<DashboardView> {
                                               horizontal: 20,
                                             ),
                                             child: DashboardHero(
-                                              key: ValueKey('hero_$_newChatSeed'),
+                                              key: ValueKey(
+                                                'hero_$_newChatSeed',
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -538,9 +558,12 @@ class _DashboardViewState extends State<DashboardView> {
                         onDismiss: _dismissPlanoAttachment,
                       ),
                     DashboardAskBar(
-                      controller: _chatController?.messageController ??
+                      focusNode: _askFocusNode,
+                      controller:
+                          _chatController?.messageController ??
                           _controller.askController,
-                      onAttachTap: _controller.isLoadingPendingPlano ||
+                      onAttachTap:
+                          _controller.isLoadingPendingPlano ||
                               _controller.isAnalyzingPlano
                           ? null
                           : _openAttachmentPicker,

@@ -10,19 +10,22 @@ abstract final class AppConfig {
   /// Emulador Android (localhost del PC = 10.0.2.2).
   static const defaultEmulatorUrl = 'http://10.0.2.2:8000';
 
+  /// IP local del PC en la red Wi-Fi para dispositivos físicos.
+  static const defaultLanUrl = 'http://192.168.0.104:8000';
+
   static const defaultLocalUrl = 'http://localhost:8000';
 
   /// Prioridad:
   /// 1) `--dart-define=API_BASE`
-  /// 2) Android → emulador / Docker local (`10.0.2.2:8000`)
-  /// 3) iOS / web / desktop → localhost
+  /// 2) Android / iOS → IP LAN del PC (`192.168.0.104:8000`)
+  /// 3) Web / desktop → localhost
   static String defaultServerUrl() {
     final fromDefine = apiBaseFromDefine.trim();
     if (fromDefine.isNotEmpty) {
       return normalizeBaseUrl(fromDefine);
     }
     if (kIsWeb) return defaultLocalUrl;
-    if (Platform.isAndroid) return defaultEmulatorUrl;
+    if (Platform.isAndroid || Platform.isIOS) return defaultLanUrl;
     return defaultLocalUrl;
   }
 
@@ -39,6 +42,7 @@ abstract final class AppConfig {
     final normalized = normalizeBaseUrl(url);
     return normalized == 'http://127.0.0.1:8000' ||
         normalized == 'http://localhost:8000' ||
+        normalized == 'http://10.0.2.2:8000' ||
         normalized == 'http://192.168.0.116:8000';
   }
 

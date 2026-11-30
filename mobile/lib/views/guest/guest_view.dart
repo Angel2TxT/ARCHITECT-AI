@@ -47,9 +47,9 @@ class _GuestViewState extends State<GuestView> {
   }
 
   void _openRegister() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const RegisterView()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const RegisterView()));
   }
 
   Future<void> _openAttachmentPicker() async {
@@ -97,9 +97,13 @@ class _GuestViewState extends State<GuestView> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: isDark
+          ? const Color(0xFF0B0B0B)
+          : Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: ListenableBuilder(
           listenable: _controller,
@@ -150,7 +154,8 @@ class _GuestViewState extends State<GuestView> {
   }
 
   Widget _buildComposer() {
-    final exhausted = _controller.trialExhausted || !_controller.canContinueTrial;
+    final exhausted =
+        _controller.trialExhausted || !_controller.canContinueTrial;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -191,9 +196,10 @@ class _GuestViewState extends State<GuestView> {
           )
         else ...[
           DashboardAskBar(
+            autofocus: true,
             controller: _controller.messageController,
-            onAttachTap: _controller.isLoadingPendingPlano ||
-                    _controller.isAnalyzing
+            onAttachTap:
+                _controller.isLoadingPendingPlano || _controller.isAnalyzing
                 ? null
                 : _openAttachmentPicker,
             onSendTap: _send,
@@ -201,8 +207,8 @@ class _GuestViewState extends State<GuestView> {
             hintText: _controller.hasPendingPlano
                 ? 'Indica qué revisar en tu plano'
                 : _controller.canAsk
-                    ? 'Dime tu pregunta'
-                    : 'Adjunta un plano para analizarlo',
+                ? 'Dime tu pregunta'
+                : 'Adjunta un plano para analizarlo',
           ),
           const SizedBox(height: 12),
         ],
@@ -338,7 +344,8 @@ class _GuestMessagesList extends StatelessWidget {
     final pending = controller.pendingUserMessage;
     final showPending = pending != null;
     final showTyping = controller.isSending;
-    final showPlano = showPending &&
+    final showPlano =
+        showPending &&
         controller.displayPlanoName != null &&
         controller.displayPlanoName!.isNotEmpty;
 

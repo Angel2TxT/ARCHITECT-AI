@@ -9,7 +9,7 @@ import 'package:movil_architect/models/auth_models.dart';
 import 'package:movil_architect/services/mobile_api_service.dart';
 
 class FakeSettingsStorage implements SettingsStorage {
-  String storedUrl = 'http://10.0.2.2:8000';
+  String storedUrl = 'http://192.168.0.104';
   bool storedDarkMode = false;
   int saveUrlCalls = 0;
 
@@ -137,16 +137,19 @@ void main() {
       expect(controller.urlController.text, isEmpty);
     });
 
-    test('load() populates urlController with stored server URL and notifies listeners', () async {
-      fakeStorage.storedUrl = 'https://api.myarchapp.com';
-      var notified = false;
-      controller.addListener(() => notified = true);
+    test(
+      'load() populates urlController with stored server URL and notifies listeners',
+      () async {
+        fakeStorage.storedUrl = 'https://api.myarchapp.com';
+        var notified = false;
+        controller.addListener(() => notified = true);
 
-      await controller.load();
+        await controller.load();
 
-      expect(controller.urlController.text, 'https://api.myarchapp.com');
-      expect(notified, isTrue);
-    });
+        expect(controller.urlController.text, 'https://api.myarchapp.com');
+        expect(notified, isTrue);
+      },
+    );
 
     test('setDarkMode() updates theme and triggers notification', () async {
       var notifications = 0;
@@ -161,43 +164,55 @@ void main() {
     });
 
     group('save() flow', () {
-      test('Fails and sets error when URL input is empty or whitespace', () async {
-        controller.urlController.text = '   ';
+      test(
+        'Fails and sets error when URL input is empty or whitespace',
+        () async {
+          controller.urlController.text = '   ';
 
-        final result = await controller.save();
+          final result = await controller.save();
 
-        expect(result, isFalse);
-        expect(controller.errorMessage, 'Ingresa una URL válida.');
-        expect(controller.isLoading, isFalse);
-        expect(fakeApiClient.setBaseUrlCalls, 0);
-      });
+          expect(result, isFalse);
+          expect(controller.errorMessage, 'Ingresa una URL válida.');
+          expect(controller.isLoading, isFalse);
+          expect(fakeApiClient.setBaseUrlCalls, 0);
+        },
+      );
 
-      test('Successfully normalizes and saves server URL when health returns ok', () async {
-        controller.urlController.text = 'http://127.0.0.1:8000/';
+      test(
+        'Successfully normalizes and saves server URL when health returns ok',
+        () async {
+          controller.urlController.text = 'http://127.0.0.1:8000/';
 
-        final result = await controller.save();
+          final result = await controller.save();
 
-        expect(result, isTrue);
-        expect(controller.errorMessage, isNull);
-        expect(controller.successMessage, 'Servidor configurado correctamente.');
-        expect(controller.isLoading, isFalse);
-        expect(fakeApiClient.setBaseUrlCalls, 1);
-        expect(fakeApiClient.currentBaseUrl, isNotEmpty);
-      });
+          expect(result, isTrue);
+          expect(controller.errorMessage, isNull);
+          expect(
+            controller.successMessage,
+            'Servidor configurado correctamente.',
+          );
+          expect(controller.isLoading, isFalse);
+          expect(fakeApiClient.setBaseUrlCalls, 1);
+          expect(fakeApiClient.currentBaseUrl, isNotEmpty);
+        },
+      );
 
       test('Fails when health responds ok=false (server not ready)', () async {
         controller.urlController.text = 'http://10.0.2.2:8000';
         fakeMobileApi.onHealth = () => const HealthResponse(
-              ok: false,
-              service: 'ARCHITECT',
-              message: 'Maintenance',
-              version: '',
-            );
+          ok: false,
+          service: 'ARCHITECT',
+          message: 'Maintenance',
+          version: '',
+        );
 
         final result = await controller.save();
 
         expect(result, isFalse);
-        expect(controller.errorMessage, 'La URL respondió pero el servicio no está listo.');
+        expect(
+          controller.errorMessage,
+          'La URL respondió pero el servicio no está listo.',
+        );
         expect(controller.successMessage, isNull);
         expect(controller.isLoading, isFalse);
       });
@@ -205,9 +220,9 @@ void main() {
       test('Fails and captures message on ApiException', () async {
         controller.urlController.text = 'http://10.0.2.2:8000';
         fakeMobileApi.onHealth = () => throw ApiException(
-              message: 'Servidor no encontrado o timeout',
-              statusCode: 503,
-            );
+          message: 'Servidor no encontrado o timeout',
+          statusCode: 503,
+        );
 
         final result = await controller.save();
 
@@ -217,17 +232,21 @@ void main() {
         expect(controller.isLoading, isFalse);
       });
 
-      test('Fails and displays generic error on unanticipated exception', () async {
-        controller.urlController.text = 'http://10.0.2.2:8000';
-        fakeMobileApi.onHealth = () => throw Exception('Socket connection failed');
+      test(
+        'Fails and displays generic error on unanticipated exception',
+        () async {
+          controller.urlController.text = 'http://10.0.2.2:8000';
+          fakeMobileApi.onHealth = () =>
+              throw Exception('Socket connection failed');
 
-        final result = await controller.save();
+          final result = await controller.save();
 
-        expect(result, isFalse);
-        expect(controller.errorMessage, 'No se pudo conectar con esa URL.');
-        expect(controller.successMessage, isNull);
-        expect(controller.isLoading, isFalse);
-      });
+          expect(result, isFalse);
+          expect(controller.errorMessage, 'No se pudo conectar con esa URL.');
+          expect(controller.successMessage, isNull);
+          expect(controller.isLoading, isFalse);
+        },
+      );
     });
 
     group('testConnection() flow', () {
@@ -242,48 +261,54 @@ void main() {
         expect(fakeApiClient.refreshCalls, 0);
       });
 
-      test('Sets success message with version when health returns ok and version is present', () async {
-        controller.urlController.text = 'http://10.0.2.2:8000';
-        fakeMobileApi.onHealth = () => const HealthResponse(
-              ok: true,
-              service: 'ARCHITECT',
-              message: 'OK',
-              version: '2.1.0',
-            );
+      test(
+        'Sets success message with version when health returns ok and version is present',
+        () async {
+          controller.urlController.text = 'http://10.0.2.2:8000';
+          fakeMobileApi.onHealth = () => const HealthResponse(
+            ok: true,
+            service: 'ARCHITECT',
+            message: 'OK',
+            version: '2.1.0',
+          );
 
-        await controller.testConnection();
+          await controller.testConnection();
 
-        expect(controller.successMessage, 'Conexión exitosa (2.1.0)');
-        expect(controller.errorMessage, isNull);
-        expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
-      });
+          expect(controller.successMessage, 'Conexión exitosa (2.1.0)');
+          expect(controller.errorMessage, isNull);
+          expect(controller.isTesting, isFalse);
+          expect(fakeApiClient.refreshCalls, 1);
+        },
+      );
 
-      test('Sets success message without version when version is empty', () async {
-        controller.urlController.text = 'http://10.0.2.2:8000';
-        fakeMobileApi.onHealth = () => const HealthResponse(
-              ok: true,
-              service: 'ARCHITECT',
-              message: 'OK',
-              version: '',
-            );
+      test(
+        'Sets success message without version when version is empty',
+        () async {
+          controller.urlController.text = 'http://10.0.2.2:8000';
+          fakeMobileApi.onHealth = () => const HealthResponse(
+            ok: true,
+            service: 'ARCHITECT',
+            message: 'OK',
+            version: '',
+          );
 
-        await controller.testConnection();
+          await controller.testConnection();
 
-        expect(controller.successMessage, 'Conexión exitosa');
-        expect(controller.errorMessage, isNull);
-        expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
-      });
+          expect(controller.successMessage, 'Conexión exitosa');
+          expect(controller.errorMessage, isNull);
+          expect(controller.isTesting, isFalse);
+          expect(fakeApiClient.refreshCalls, 1);
+        },
+      );
 
       test('Sets error message when health.ok is false', () async {
         controller.urlController.text = 'http://10.0.2.2:8000';
         fakeMobileApi.onHealth = () => const HealthResponse(
-              ok: false,
-              service: 'ARCHITECT',
-              message: 'Unhealthy',
-              version: '',
-            );
+          ok: false,
+          service: 'ARCHITECT',
+          message: 'Unhealthy',
+          version: '',
+        );
 
         await controller.testConnection();
 
@@ -293,42 +318,52 @@ void main() {
         expect(fakeApiClient.refreshCalls, 1);
       });
 
-      test('Sets error on ApiException and always restores base URL in finally', () async {
-        controller.urlController.text = 'http://10.0.2.2:8000';
-        fakeMobileApi.onHealth = () => throw ApiException(
-              message: 'DNS lookup failed',
-              statusCode: null,
-            );
+      test(
+        'Sets error on ApiException and always restores base URL in finally',
+        () async {
+          controller.urlController.text = 'http://10.0.2.2:8000';
+          fakeMobileApi.onHealth = () => throw ApiException(
+            message: 'DNS lookup failed',
+            statusCode: null,
+          );
 
-        await controller.testConnection();
+          await controller.testConnection();
 
-        expect(controller.errorMessage, 'DNS lookup failed');
-        expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
-      });
-
-      test('Sets generic error on unanticipated exception and restores base URL', () async {
-        controller.urlController.text = 'http://10.0.2.2:8000';
-        fakeMobileApi.onHealth = () => throw const FormatException('Invalid payload');
-
-        await controller.testConnection();
-
-        expect(controller.errorMessage, 'No se pudo conectar al servidor.');
-        expect(controller.isTesting, isFalse);
-        expect(fakeApiClient.refreshCalls, 1);
-      });
-    });
-
-    test('dispose() cleans up text controller and prevents notify after disposal', () {
-      final freshController = SettingsController(
-        settingsStorage: fakeStorage,
-        apiClient: fakeApiClient,
-        mobileApiService: fakeMobileApi,
-        themeService: fakeThemeService,
+          expect(controller.errorMessage, 'DNS lookup failed');
+          expect(controller.isTesting, isFalse);
+          expect(fakeApiClient.refreshCalls, 1);
+        },
       );
 
-      expect(() => freshController.dispose(), returnsNormally);
-      expect(() => freshController.load(), returnsNormally);
+      test(
+        'Sets generic error on unanticipated exception and restores base URL',
+        () async {
+          controller.urlController.text = 'http://10.0.2.2:8000';
+          fakeMobileApi.onHealth = () =>
+              throw const FormatException('Invalid payload');
+
+          await controller.testConnection();
+
+          expect(controller.errorMessage, 'No se pudo conectar al servidor.');
+          expect(controller.isTesting, isFalse);
+          expect(fakeApiClient.refreshCalls, 1);
+        },
+      );
     });
+
+    test(
+      'dispose() cleans up text controller and prevents notify after disposal',
+      () {
+        final freshController = SettingsController(
+          settingsStorage: fakeStorage,
+          apiClient: fakeApiClient,
+          mobileApiService: fakeMobileApi,
+          themeService: fakeThemeService,
+        );
+
+        expect(() => freshController.dispose(), returnsNormally);
+        expect(() => freshController.load(), returnsNormally);
+      },
+    );
   });
 }

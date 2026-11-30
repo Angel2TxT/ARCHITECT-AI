@@ -92,6 +92,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Geist-Bold.ttf
           weight: 700
+    - family: ArialBlack
+      fonts:
+        - asset: assets/fonts/ArialBlack.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

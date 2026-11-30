@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:movil_architect/controllers/profile_controller.dart';
 import 'package:movil_architect/core/app_services.dart';
 import 'package:movil_architect/core/theme/app_colors.dart';
+import 'package:movil_architect/core/theme/architect_theme_tokens.dart';
 import 'package:movil_architect/core/utils/app_notifications.dart';
 import 'package:movil_architect/views/login/login_view.dart';
 import 'package:movil_architect/views/shared/app_states.dart';
@@ -163,15 +164,19 @@ class _ProfileViewState extends State<ProfileView> {
     final isDark = colorScheme.brightness == Brightness.dark;
     final pageBg = isDark ? colorScheme.surface : AppColors.dashboardSurface;
     final cardBg = isDark ? colorScheme.surfaceContainerHighest : Colors.white;
-    final fieldBg =
-        isDark ? colorScheme.surfaceContainerHigh : const Color(0xFFF4F4F6);
+    final fieldBg = isDark
+        ? colorScheme.surfaceContainerHigh
+        : const Color(0xFFF4F4F6);
 
     return Scaffold(
       backgroundColor: pageBg,
       appBar: AppBar(
         title: const Text(
           'Perfil',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontFamily: ArchitectThemeTokens.textFontFamily,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         centerTitle: true,
         backgroundColor: pageBg,
@@ -205,9 +210,7 @@ class _ProfileViewState extends State<ProfileView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _SectionLabel(
-                      label: 'DATOS DE LA CUENTA',
-                    ),
+                    _SectionLabel(label: 'DATOS DE LA CUENTA'),
                     const SizedBox(height: 18),
                     Text(
                       'Nombre de usuario',
@@ -500,8 +503,9 @@ class _AvatarHeader extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 52,
                     backgroundColor: colorScheme.surface,
-                    backgroundImage:
-                        avatarUrl != null ? NetworkImage(avatarUrl!) : null,
+                    backgroundImage: avatarUrl != null
+                        ? NetworkImage(avatarUrl!)
+                        : null,
                     child: avatarUrl == null
                         ? Text(
                             initial,
@@ -566,10 +570,7 @@ class _AvatarHeader extends StatelessWidget {
         if (email.isNotEmpty)
           Text(
             email,
-            style: TextStyle(
-              color: colorScheme.onSurfaceVariant,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 13),
           ),
       ],
     );
@@ -577,10 +578,7 @@ class _AvatarHeader extends StatelessWidget {
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
-    required this.child,
-    required this.background,
-  });
+  const _ProfileCard({required this.child, required this.background});
 
   final Widget child;
   final Color background;
@@ -615,9 +613,7 @@ class _ProfileCard extends StatelessWidget {
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({
-    required this.label,
-  });
+  const _SectionLabel({required this.label});
 
   final String label;
 
@@ -744,10 +740,7 @@ class _ProfilePrimaryButton extends StatelessWidget {
             ? SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: fg,
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
               )
             : Icon(icon, size: 18),
         label: Text(
@@ -769,10 +762,7 @@ class _ProfilePrimaryButton extends StatelessWidget {
 }
 
 class _DangerCard extends StatelessWidget {
-  const _DangerCard({
-    required this.isLoading,
-    required this.onDelete,
-  });
+  const _DangerCard({required this.isLoading, required this.onDelete});
 
   final bool isLoading;
   final VoidCallback onDelete;
@@ -800,11 +790,7 @@ class _DangerCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                color: accent,
-                size: 22,
-              ),
+              Icon(Icons.warning_amber_rounded, color: accent, size: 22),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -821,11 +807,7 @@ class _DangerCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Esta acción eliminará todos los datos asociados a tu cuenta.',
-                      style: TextStyle(
-                        color: body,
-                        height: 1.4,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: body, height: 1.4, fontSize: 13),
                     ),
                   ],
                 ),

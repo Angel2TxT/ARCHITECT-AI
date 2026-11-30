@@ -20,9 +20,9 @@ class ArchitectThemeTokens extends ThemeExtension<ArchitectThemeTokens> {
     Color? statusPositive,
     Color? statusWarning,
     Color? statusError,
-  })  : _statusPositive = statusPositive,
-        _statusWarning = statusWarning,
-        _statusError = statusError;
+  }) : _statusPositive = statusPositive,
+       _statusWarning = statusWarning,
+       _statusError = statusError;
 
   final Color drawerBackground;
   final Color surfaceSecondary;
@@ -56,8 +56,9 @@ class ArchitectThemeTokens extends ThemeExtension<ArchitectThemeTokens> {
   static const double radiusMd = 12;
   static const double radiusLg = 14;
 
-  /// Familia tipográfica Geist Sans integrada en assets/fonts con fallback limpio.
-  static const String displayFontFamily = 'GeistSans';
+
+  /// Familias tipográficas: Arial Black para títulos y Geist Sans para texto.
+  static const String displayFontFamily = 'ArialBlack';
   static const String textFontFamily = 'GeistSans';
   static const List<String> fontFallback = [
     '.SF Pro Display',
@@ -187,13 +188,13 @@ class ArchitectThemeTokens extends ThemeExtension<ArchitectThemeTokens> {
   );
 
   static const ArchitectThemeTokens dark = ArchitectThemeTokens(
-    drawerBackground: Color(0xFF0B0B0B),
-    surfaceSecondary: Color(0xFF171717),
-    surfaceSelected: Color(0xFF202022),
+    drawerBackground: Color(0xFF1C1C1F),
+    surfaceSecondary: Color(0xFF242428),
+    surfaceSelected: Color(0xFF2C2C31),
     textPrimary: Color(0xFFF5F5F5),
     textSecondary: Color(0xFFABABB0),
-    borderSubtle: Color(0xFF2A2A2A),
-    borderStrong: Color(0xFF3A3A3D),
+    borderSubtle: Color(0xFF303036),
+    borderStrong: Color(0xFF42424A),
     accent: Color(0xFFC7AC7D),
     accentSubtle: Color(0x1FC7AC7D),
     primaryActionBg: Color(0xFFF5F5F5),
@@ -254,8 +255,16 @@ class ArchitectThemeTokens extends ThemeExtension<ArchitectThemeTokens> {
   ) {
     if (other is! ArchitectThemeTokens) return this;
     return ArchitectThemeTokens(
-      drawerBackground: Color.lerp(drawerBackground, other.drawerBackground, t)!,
-      surfaceSecondary: Color.lerp(surfaceSecondary, other.surfaceSecondary, t)!,
+      drawerBackground: Color.lerp(
+        drawerBackground,
+        other.drawerBackground,
+        t,
+      )!,
+      surfaceSecondary: Color.lerp(
+        surfaceSecondary,
+        other.surfaceSecondary,
+        t,
+      )!,
       surfaceSelected: Color.lerp(surfaceSelected, other.surfaceSelected, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
@@ -265,8 +274,11 @@ class ArchitectThemeTokens extends ThemeExtension<ArchitectThemeTokens> {
       accentSubtle: Color.lerp(accentSubtle, other.accentSubtle, t)!,
       primaryActionBg: Color.lerp(primaryActionBg, other.primaryActionBg, t)!,
       primaryActionFg: Color.lerp(primaryActionFg, other.primaryActionFg, t)!,
-      interactionOverlay:
-          Color.lerp(interactionOverlay, other.interactionOverlay, t)!,
+      interactionOverlay: Color.lerp(
+        interactionOverlay,
+        other.interactionOverlay,
+        t,
+      )!,
       statusPositive: Color.lerp(statusPositive, other.statusPositive, t)!,
       statusWarning: Color.lerp(statusWarning, other.statusWarning, t)!,
       statusError: Color.lerp(statusError, other.statusError, t)!,

@@ -175,24 +175,81 @@ class DashboardTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = Theme.of(context).colorScheme.onSurface;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = colorScheme.onSurface;
+    final buttonBg = isDark ? const Color(0xFF1A1A1E) : Colors.white;
+    final buttonBorder =
+        isDark ? const Color(0xFF2E2E35) : const Color(0xFFDCDCE2);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       child: Row(
         children: [
-          IconButton(
-            onPressed: onMenuTap,
-            icon: Icon(Icons.menu_rounded, size: 26, color: iconColor),
+          _TopBarCircleButton(
+            icon: Icons.menu_rounded,
+            iconSize: 22,
+            tooltip: 'Menú',
+            iconColor: iconColor,
+            backgroundColor: buttonBg,
+            borderColor: buttonBorder,
+            onTap: onMenuTap,
           ),
           const Spacer(),
           if (onNewChatTap != null)
-            IconButton(
-              onPressed: onNewChatTap,
+            _TopBarCircleButton(
+              icon: Icons.edit_outlined,
+              iconSize: 20,
               tooltip: 'Nuevo chat',
-              icon: Icon(Icons.edit_outlined, size: 24, color: iconColor),
+              iconColor: iconColor,
+              backgroundColor: buttonBg,
+              borderColor: buttonBorder,
+              onTap: onNewChatTap!,
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _TopBarCircleButton extends StatelessWidget {
+  const _TopBarCircleButton({
+    required this.icon,
+    required this.iconSize,
+    required this.tooltip,
+    required this.iconColor,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final double iconSize;
+  final String tooltip;
+  final Color iconColor;
+  final Color backgroundColor;
+  final Color borderColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: backgroundColor,
+        shape: CircleBorder(
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(icon, size: iconSize, color: iconColor),
+          ),
+        ),
       ),
     );
   }
@@ -543,10 +600,7 @@ class _BorderBeamPainter extends CustomPainter {
       final glowPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth + (isFocused ? 3.0 : 1.8)
-        ..maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          isFocused ? 5.0 : 3.0,
-        )
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, isFocused ? 5.0 : 3.0)
         ..shader = beamGradient.createShader(strokeRect);
       canvas.drawRRect(strokeRRect, glowPaint);
     }
@@ -572,6 +626,8 @@ class DashboardAskBar extends StatefulWidget {
   const DashboardAskBar({
     super.key,
     required this.controller,
+    this.focusNode,
+    this.autofocus = false,
     this.onAttachTap,
     this.onSendTap,
     this.isSending = false,
@@ -579,6 +635,8 @@ class DashboardAskBar extends StatefulWidget {
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
+  final bool autofocus;
   final VoidCallback? onAttachTap;
   final VoidCallback? onSendTap;
   final bool isSending;
@@ -590,14 +648,18 @@ class DashboardAskBar extends StatefulWidget {
 
 class _DashboardAskBarState extends State<DashboardAskBar>
     with SingleTickerProviderStateMixin {
-  late final FocusNode _focusNode;
+  FocusNode? _ownFocusNode;
   late final SpeechDictationController _dictation;
   late final AnimationController _beamController;
+
+  FocusNode get _focusNode => widget.focusNode ?? _ownFocusNode!;
 
   @override
   void initState() {
     super.initState();
-    _focusNode = FocusNode();
+    if (widget.focusNode == null) {
+      _ownFocusNode = FocusNode();
+    }
     _focusNode.addListener(_onFocusChanged);
     _beamController = AnimationController(
       vsync: this,
@@ -622,6 +684,13 @@ class _DashboardAskBarState extends State<DashboardAskBar>
   @override
   void didUpdateWidget(covariant DashboardAskBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.focusNode != oldWidget.focusNode) {
+      (oldWidget.focusNode ?? _ownFocusNode)?.removeListener(_onFocusChanged);
+      if (widget.focusNode == null && _ownFocusNode == null) {
+        _ownFocusNode = FocusNode();
+      }
+      _focusNode.addListener(_onFocusChanged);
+    }
     if (widget.isSending != oldWidget.isSending) {
       _updateBeamSpeed();
     }
@@ -631,8 +700,8 @@ class _DashboardAskBarState extends State<DashboardAskBar>
     final targetDuration = widget.isSending
         ? const Duration(milliseconds: 1850)
         : (_focusNode.hasFocus
-            ? const Duration(milliseconds: 2400)
-            : const Duration(milliseconds: 3400));
+              ? const Duration(milliseconds: 2400)
+              : const Duration(milliseconds: 3400));
     if (_beamController.duration != targetDuration) {
       _beamController.duration = targetDuration;
       if (!_beamController.isAnimating) {
@@ -647,7 +716,7 @@ class _DashboardAskBarState extends State<DashboardAskBar>
     _focusNode.removeListener(_onFocusChanged);
     _beamController.dispose();
     _dictation.dispose();
-    _focusNode.dispose();
+    _ownFocusNode?.dispose();
     super.dispose();
   }
 
@@ -701,7 +770,9 @@ class _DashboardAskBarState extends State<DashboardAskBar>
             borderRadius: BorderRadius.circular(999),
             boxShadow: [
               BoxShadow(
-                color: colorScheme.shadow.withValues(alpha: isDark ? 0.25 : 0.08),
+                color: colorScheme.shadow.withValues(
+                  alpha: isDark ? 0.25 : 0.08,
+                ),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -731,6 +802,7 @@ class _DashboardAskBarState extends State<DashboardAskBar>
                   onTap: _focusField,
                   child: TextField(
                     focusNode: _focusNode,
+                    autofocus: widget.autofocus,
                     controller: widget.controller,
                     enabled: !widget.isSending,
                     readOnly: false,

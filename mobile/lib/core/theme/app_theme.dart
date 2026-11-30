@@ -7,23 +7,24 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: Colors.black,
-        brightness: Brightness.light,
-        surface: AppColors.dashboardSurface,
-      ).copyWith(
-        primary: AppColors.ink,
-        onPrimary: Colors.white,
-        secondary: const Color(0xFF52525B),
-        onSecondary: Colors.white,
-        surfaceContainerLowest: Colors.white,
-        surfaceContainerLow: const Color(0xFFF9F9FB),
-        surfaceContainer: const Color(0xFFF3F4F6),
-        surfaceContainerHigh: Colors.white,
-        surfaceContainerHighest: const Color(0xFFE5E7EB),
-        outline: const Color(0xFFD1D5DB),
-        outlineVariant: const Color(0xFFE5E7EB),
-      ),
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: Colors.black,
+            brightness: Brightness.light,
+            surface: AppColors.dashboardSurface,
+          ).copyWith(
+            primary: AppColors.ink,
+            onPrimary: Colors.white,
+            secondary: const Color(0xFF52525B),
+            onSecondary: Colors.white,
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: const Color(0xFFF9F9FB),
+            surfaceContainer: const Color(0xFFF3F4F6),
+            surfaceContainerHigh: Colors.white,
+            surfaceContainerHighest: const Color(0xFFE5E7EB),
+            outline: const Color(0xFFD1D5DB),
+            outlineVariant: const Color(0xFFE5E7EB),
+          ),
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -85,33 +86,34 @@ abstract final class AppTheme {
   }
 
   static ThemeData get dark {
-    const surface = Color(0xFF0B0B0B);
-    const card = Color(0xFF171717);
+    const surface = Color(0xFF1C1C1F);
+    const card = Color(0xFF242428);
     const onSurface = Color(0xFFF5F5F5);
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: Colors.white,
-        brightness: Brightness.dark,
-        surface: surface,
-        onSurface: onSurface,
-      ).copyWith(
-        primary: onSurface,
-        onPrimary: surface,
-        secondary: const Color(0xFFABABB0),
-        onSecondary: surface,
-        error: const Color(0xFFCF8585),
-        surfaceContainerLow: const Color(0xFF121212),
-        surfaceContainer: card,
-        surfaceContainerHigh: const Color(0xFF1D1D1D),
-        surfaceContainerHighest: const Color(0xFF262626),
-        outline: const Color(0xFF2A2A2A),
-        outlineVariant: const Color(0xFF2A2A2A),
-      ),
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: Colors.white,
+            brightness: Brightness.dark,
+            surface: surface,
+            onSurface: onSurface,
+          ).copyWith(
+            primary: onSurface,
+            onPrimary: const Color(0xFF0B0B0B),
+            secondary: const Color(0xFFABABB0),
+            onSecondary: const Color(0xFF0B0B0B),
+            error: const Color(0xFFCF8585),
+            surfaceContainerLow: const Color(0xFF202024),
+            surfaceContainer: card,
+            surfaceContainerHigh: const Color(0xFF2A2A2F),
+            surfaceContainerHighest: const Color(0xFF323238),
+            outline: const Color(0xFF36363C),
+            outlineVariant: const Color(0xFF2E2E34),
+          ),
       dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF141417),
+        backgroundColor: const Color(0xFF202024),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -119,7 +121,7 @@ abstract final class AppTheme {
         ),
       ),
       datePickerTheme: const DatePickerThemeData(
-        backgroundColor: Color(0xFF141417),
+        backgroundColor: Color(0xFF202024),
         surfaceTintColor: Colors.transparent,
       ),
       textButtonTheme: TextButtonThemeData(
