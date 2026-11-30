@@ -224,7 +224,7 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> clearToken() async {
-    await _secureStorage.deleteToken();
+    await _secureStorage.clearToken();
     _currentUser = null;
     _subscription = null;
     notifyListeners();
