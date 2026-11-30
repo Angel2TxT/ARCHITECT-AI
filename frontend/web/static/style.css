@@ -962,6 +962,112 @@ html:not(.dark) .welcome-hero.is-animating .welcome-hero-title {
   gap: 0.75rem !important;
 }
 
+/* Top app bar */
+.mobile-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.75rem 1.5rem 0.25rem;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+.mobile-top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mobile-top-bar-center {
+  display: none;
+}
+
+.mobile-top-bar-right {
+  display: none;
+}
+
+.btn-mobile-new-chat {
+  display: none;
+}
+
+/* Welcome Suggestion Chips */
+.welcome-suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 32rem;
+  margin-top: 1.25rem;
+  padding: 0 0.5rem;
+  box-sizing: border-box;
+}
+
+.welcome-suggestion-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+  text-align: left;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html:not(.dark) .welcome-suggestion-chip {
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: #111;
+}
+
+.welcome-suggestion-chip:hover,
+.welcome-suggestion-chip:active {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+html:not(.dark) .welcome-suggestion-chip:hover,
+html:not(.dark) .welcome-suggestion-chip:active {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+.welcome-suggestion-chip .chip-icon {
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.welcome-suggestion-chip .chip-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.welcome-suggestion-chip .chip-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: inherit;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.welcome-suggestion-chip .chip-desc {
+  font-size: 0.7rem;
+  opacity: 0.6;
+  line-height: 1.2;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .composer-hint {
   color: var(--muted) !important;
 }
@@ -1129,7 +1235,8 @@ html:not(.dark) .composer-beam .border-beam {
 
   #messageInput::placeholder,
   .composer-input::placeholder {
-    font-size: 0.84rem;
+    font-size: 0.82rem !important;
+    letter-spacing: -0.01em !important;
   }
 }
 
@@ -4870,39 +4977,130 @@ body.chat-active .main-content::before {
     box-shadow: 8px 0 32px rgba(0, 0, 0, 0.5);
   }
 
-  /* El badge Enterprise (y barras top) NO deben empujar el layout:
-     van en overlay; si no, el título queda debajo de la caja */
-  .btn-menu-float.is-visible {
+  /* Mobile Top App Bar (con Safe Area Insets para iPhone) */
+  .mobile-top-bar {
     position: fixed !important;
-    top: 0.65rem;
-    left: 0.65rem;
-    z-index: 35;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: calc(3.4rem + env(safe-area-inset-top, 0px)) !important;
+    padding-top: max(0.5rem, env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: 0.45rem !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    background: rgba(10, 10, 12, 0.88) !important;
+    backdrop-filter: blur(20px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    z-index: 35 !important;
   }
 
-  #planUsageBadge:not(.hidden),
+  html:not(.dark) .mobile-top-bar {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border-bottom-color: rgba(0, 0, 0, 0.08) !important;
+  }
+
+  .mobile-top-bar-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+  }
+
+  .mobile-top-bar-center {
+    display: block !important;
+  }
+
+  .mobile-top-bar-title {
+    font-size: 0.82rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.16em !important;
+    color: rgba(255, 255, 255, 0.95) !important;
+    text-transform: uppercase !important;
+  }
+
+  html:not(.dark) .mobile-top-bar-title {
+    color: rgba(0, 0, 0, 0.9) !important;
+  }
+
+  .mobile-top-bar-right {
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  .btn-mobile-new-chat {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 2.2rem !important;
+    height: 2.2rem !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #fff !important;
+    transition: background-color 0.18s ease, transform 0.18s ease !important;
+  }
+
+  html:not(.dark) .btn-mobile-new-chat {
+    background: rgba(0, 0, 0, 0.04) !important;
+    border-color: rgba(0, 0, 0, 0.1) !important;
+    color: #000 !important;
+  }
+
+  .btn-mobile-new-chat:active {
+    transform: scale(0.94);
+    background: rgba(255, 255, 255, 0.12) !important;
+  }
+
+  .btn-menu-float.is-visible {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 2.2rem !important;
+    height: 2.2rem !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 10px !important;
+    z-index: auto !important;
+  }
+
+  #planUsageBadge {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin: 0 !important;
+    width: auto !important;
+    z-index: auto !important;
+  }
+
+  #planUsageBadge .plan-usage-badge-btn {
+    padding: 0.28rem 0.55rem !important;
+    font-size: 0.72rem !important;
+    height: 2.2rem !important;
+  }
+
+  /* Barras de alertas/estado debajo de la barra móvil */
   #guestTrialBar:not(.hidden),
   #connectionBanner:not(.hidden):not([hidden]),
   #impersonationBanner:not(.hidden),
   #receiptEmailAlert:not(.hidden),
   #setupBanner:not(.hidden) {
     position: fixed !important;
-    top: 0.65rem;
-    left: 3.35rem;
+    top: calc(3.6rem + env(safe-area-inset-top, 0px)) !important;
+    left: 0.75rem;
     right: 0.75rem;
     width: auto !important;
-    max-width: calc(100vw - 4.2rem);
     margin: 0 !important;
-    z-index: 34; /* debajo del sidebar (z-40) */
+    z-index: 34;
   }
 
-  #planUsageBadge:not(.hidden) {
-    right: auto;
-    width: fit-content !important;
-  }
-
-  /* Con sidebar abierto: ocultar overlays para que no se monten sobre ARCHITECT */
-  body:not(.sidebar-collapsed) .btn-menu-float,
-  body:not(.sidebar-collapsed) #planUsageBadge,
+  /* Con sidebar abierto: ocultar la barra superior móvil para que no se monte */
+  body:not(.sidebar-collapsed) .mobile-top-bar,
   body:not(.sidebar-collapsed) #guestTrialBar,
   body:not(.sidebar-collapsed) #connectionBanner,
   body:not(.sidebar-collapsed) #impersonationBanner,
@@ -4944,44 +5142,52 @@ body.chat-active .main-content::before {
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    overflow: hidden !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
     overscroll-behavior: none !important;
-    padding: 3.5rem 1rem 0 !important;
+    padding-top: calc(3.8rem + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)) !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
     height: 100% !important;
     max-height: 100% !important;
   }
 
   body.composer-centered .welcome,
   body:has(.app-shell):not(.chat-active):not(.home-projects-mode) .welcome {
-    /* Sin translate agresivo: el scroll era por overflow visible + transform */
     transform: none !important;
-    margin: 0 auto 5.5rem !important; /* hueco para la caja debajo */
-    padding: 0.5rem !important;
+    margin: auto 0 !important;
+    padding: 0.5rem 0.25rem !important;
     width: 100%;
     max-width: 28rem;
-    overflow: hidden !important;
+    overflow: visible !important;
     position: relative;
     z-index: 2;
     flex: 0 0 auto;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
   }
 
   body.composer-centered .welcome-hero,
   body:has(.app-shell):not(.chat-active):not(.home-projects-mode) .welcome-hero {
-    margin-bottom: 0 !important;
+    margin-bottom: 0.5rem !important;
     padding: 0.35rem 0.25rem !important;
     overflow: hidden !important;
   }
 
   body.composer-centered .welcome-hero-eyebrow {
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.72rem !important;
+    letter-spacing: 0.16em !important;
   }
 
   body.composer-centered .welcome-hero-title,
   body.composer-centered .welcome-hero h2,
   body:has(.app-shell):not(.chat-active):not(.home-projects-mode) .welcome-hero-title,
   body:has(.app-shell):not(.chat-active):not(.home-projects-mode) .welcome-hero h2 {
-    font-size: clamp(1.35rem, 6vw, 1.75rem) !important;
-    line-height: 1.3 !important;
+    font-size: clamp(1.3rem, 5.5vw, 1.6rem) !important;
+    line-height: 1.25 !important;
     overflow: hidden !important;
     padding: 0.2rem 0.15rem !important;
     filter: none !important;
@@ -5002,13 +5208,39 @@ body.chat-active .main-content::before {
     }
   }
 
-  /* Caja anclada al hueco bajo el título (centro visual) */
+  .welcome-suggestions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+    max-width: 24rem !important;
+    margin-top: 1rem !important;
+    padding: 0 !important;
+  }
+
+  .welcome-suggestion-chip {
+    padding: 0.65rem 0.75rem !important;
+    gap: 0.55rem !important;
+    border-radius: 12px !important;
+  }
+
+  .welcome-suggestion-chip .chip-icon {
+    font-size: 1.15rem !important;
+  }
+
+  .welcome-suggestion-chip .chip-title {
+    font-size: 0.74rem !important;
+  }
+
+  .welcome-suggestion-chip .chip-desc {
+    font-size: 0.64rem !important;
+  }
+
+  /* Caja anclada al fondo en móvil para ergonomía de pulgar */
   body.composer-centered .composer-dock,
   body:has(.app-shell):not(.chat-active):not(.home-projects-mode) .composer-dock {
     top: auto !important;
-    bottom: calc(50% - 5.75rem) !important;
+    bottom: 0 !important;
     transform: none !important;
-    padding-bottom: 0 !important;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)) !important;
     z-index: 30;
   }
 
