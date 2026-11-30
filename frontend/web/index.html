@@ -681,18 +681,18 @@
       </div>
       <form id="homeProjectCreateForm" class="space-y-3">
         <div class="form-group">
-          <label for="hpCreateName">Nombre del proyecto *</label>
+          <label for="hpCreateName">Nombre del proyecto <span class="text-rose-400">*</span></label>
           <input type="text" id="hpCreateName" required minlength="2" maxlength="160" placeholder="Ej. Casa López — Ocosingo" />
         </div>
         <div class="form-group">
-          <label for="hpCreateClient">Cliente</label>
-          <input type="text" id="hpCreateClient" maxlength="120" placeholder="Nombre del cliente" />
+          <label for="hpCreateClient">Cliente <span class="text-rose-400">*</span></label>
+          <input type="text" id="hpCreateClient" required minlength="2" maxlength="120" placeholder="Nombre completo del cliente" />
         </div>
         <div class="form-group hp-location-field">
-          <label for="hpCreateLocation">Ubicación</label>
+          <label for="hpCreateLocation">Ubicación y Geolocalización <span class="text-rose-400">*</span></label>
           <div class="hp-location-controls">
-            <input type="text" id="hpCreateLocation" maxlength="200" placeholder="Buscar municipio o colonia en Chiapas…" autocomplete="off" />
-            <button type="button" class="hp-location-icon-btn" id="hpLocMyPos" title="Usar mi ubicación" aria-label="Usar mi ubicación">
+            <input type="text" id="hpCreateLocation" required minlength="2" maxlength="200" placeholder="Buscar municipio o colonia en Chiapas…" autocomplete="off" />
+            <button type="button" class="hp-location-icon-btn" id="hpLocMyPos" title="Usar mi ubicación GPS" aria-label="Usar mi ubicación GPS">
               <span class="material-symbols-outlined">my_location</span>
             </button>
             <button type="button" class="hp-location-icon-btn" id="hpLocToggleMap" title="Elegir en mapa" aria-label="Elegir en mapa" aria-pressed="false">
@@ -704,17 +704,73 @@
           <div id="hpLocationSuggest" class="hp-location-suggest hidden" hidden></div>
           <div id="hpLocationMapWrap" class="hp-location-map-wrap hidden" hidden>
             <div id="hpLocationMap" class="hp-location-map" role="application" aria-label="Mapa de ubicación en Chiapas"></div>
-            <p class="hp-location-map-hint">Toca el mapa o arrastra el pin. Búsqueda centrada en Chiapas.</p>
+            <p class="hp-location-map-hint">Toca el mapa o arrastra el pin para geolocalizar la obra.</p>
           </div>
           <p id="hpLocationCoords" class="hp-location-coords hidden" hidden></p>
+          <p class="text-[11px] text-amber-300/80 mt-1 flex items-center gap-1">
+            <span class="material-symbols-outlined text-xs">info</span> La geolocalización en mapa o GPS es obligatoria.
+          </p>
         </div>
         <div class="form-group">
-          <label for="hpCreateDescription">Descripción</label>
-          <textarea id="hpCreateDescription" rows="3" maxlength="4000" placeholder="Notas iniciales del proyecto"></textarea>
+          <label for="hpCreateDescription">Descripción del proyecto <span class="text-rose-400">*</span></label>
+          <textarea id="hpCreateDescription" required minlength="2" rows="3" maxlength="4000" placeholder="Notas iniciales, metros cuadrados, características del terreno..."></textarea>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" id="btnCancelHomeProjectCreate">Cancelar</button>
           <button type="submit" class="btn-primary">Crear proyecto</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="homeProjectEditModal">
+    <div class="modal-box glass-panel">
+      <div class="modal-header">
+        <h2>Editar datos del proyecto</h2>
+        <button type="button" class="modal-close" id="btnCloseHomeProjectEdit" aria-label="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="homeProjectEditForm" class="space-y-3">
+        <input type="hidden" id="hpEditProjectId" value="" />
+        <div class="form-group">
+          <label for="hpEditName">Nombre del proyecto <span class="text-rose-400">*</span></label>
+          <input type="text" id="hpEditName" required minlength="2" maxlength="160" placeholder="Ej. Casa López — Ocosingo" />
+        </div>
+        <div class="form-group">
+          <label for="hpEditClient">Cliente <span class="text-rose-400">*</span></label>
+          <input type="text" id="hpEditClient" required minlength="2" maxlength="120" placeholder="Nombre completo del cliente" />
+        </div>
+        <div class="form-group hp-location-field">
+          <label for="hpEditLocation">Ubicación y Geolocalización <span class="text-rose-400">*</span></label>
+          <div class="hp-location-controls">
+            <input type="text" id="hpEditLocation" required minlength="2" maxlength="200" placeholder="Municipio, calle o colonia…" autocomplete="off" />
+            <button type="button" class="hp-location-icon-btn" id="hpEditLocMyPos" title="Usar mi ubicación GPS" aria-label="Usar mi ubicación GPS">
+              <span class="material-symbols-outlined">my_location</span>
+            </button>
+            <button type="button" class="hp-location-icon-btn" id="hpEditLocToggleMap" title="Elegir en mapa" aria-label="Elegir en mapa" aria-pressed="false">
+              <span class="material-symbols-outlined">map</span>
+            </button>
+          </div>
+          <input type="hidden" id="hpEditLat" value="" />
+          <input type="hidden" id="hpEditLng" value="" />
+          <div id="hpEditLocationSuggest" class="hp-location-suggest hidden" hidden></div>
+          <div id="hpEditLocationMapWrap" class="hp-location-map-wrap hidden" hidden>
+            <div id="hpEditLocationMap" class="hp-location-map" role="application" aria-label="Mapa de ubicación del proyecto"></div>
+            <p class="hp-location-map-hint">Toca el mapa o arrastra el pin para actualizar las coordenadas.</p>
+          </div>
+          <p id="hpEditLocationCoords" class="hp-location-coords hidden" hidden></p>
+          <p class="text-[11px] text-amber-300/80 mt-1 flex items-center gap-1">
+            <span class="material-symbols-outlined text-xs">info</span> La geolocalización en mapa o GPS es obligatoria.
+          </p>
+        </div>
+        <div class="form-group">
+          <label for="hpEditDescription">Descripción <span class="text-rose-400">*</span></label>
+          <textarea id="hpEditDescription" required minlength="2" rows="3" maxlength="4000" placeholder="Descripción y notas del proyecto"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnCancelHomeProjectEdit">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btnSubmitHomeProjectEdit">Guardar cambios</button>
         </div>
       </form>
     </div>
@@ -837,7 +893,7 @@
   <script src="/static/dialogs.js?v=6"></script>
   <script src="/static/notifications.js?v=4"></script>
   <script src="/static/offline-store.js?v=1"></script>
-  <script src="/static/home-projects.js?v=69"></script>
+  <script src="/static/home-projects.js?v=70"></script>
   <script src="/static/app.js?v=110"></script>
   <script src="/static/pwa.js?v=3" defer></script>
 </body>

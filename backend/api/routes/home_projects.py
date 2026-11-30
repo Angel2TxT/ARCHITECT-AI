@@ -240,15 +240,31 @@ def create_project(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ):
+    name = (body.name or "").strip()
+    client_name = (body.client_name or "").strip()
+    location = (body.location or "").strip()
+    description = (body.description or "").strip()
+
+    if len(name) < 2:
+        raise HTTPException(400, "El nombre del proyecto es obligatorio (mínimo 2 caracteres)")
+    if len(client_name) < 2:
+        raise HTTPException(400, "El nombre del cliente es obligatorio")
+    if len(location) < 2:
+        raise HTTPException(400, "La ubicación del proyecto es obligatoria")
+    if body.latitude is None or body.longitude is None:
+        raise HTTPException(400, "La geolocalización (coordenadas en el mapa o GPS) es obligatoria")
+    if len(description) < 2:
+        raise HTTPException(400, "La descripción del proyecto es obligatoria")
+
     project = create_home_project(
         db,
         user,
-        name=body.name,
-        client_name=body.client_name,
-        location=body.location,
+        name=name,
+        client_name=client_name,
+        location=location,
         latitude=body.latitude,
         longitude=body.longitude,
-        description=body.description,
+        description=description,
         metadata=body.metadata,
     )
     project = get_home_project(db, user.id, project.id)

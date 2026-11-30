@@ -1235,7 +1235,7 @@
       btn.innerHTML = `
         <div class="flex items-start justify-between gap-1">
           <span class="block font-semibold text-sm truncate flex-1">${escapeHtml(p.name)}</span>
-          <button type="button" class="home-project-item-edit-trigger inline-flex items-center justify-center p-1.5 rounded transition-all text-xs" data-project-id="${p.id}" title="Editar nombre del proyecto" aria-label="Editar nombre del proyecto">
+          <button type="button" class="home-project-item-edit-trigger inline-flex items-center justify-center p-1.5 rounded transition-all text-xs" data-project-id="${p.id}" title="Editar datos del proyecto" aria-label="Editar datos del proyecto">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
           </button>
         </div>
@@ -1251,7 +1251,7 @@
         if (editTrigger) {
           e.stopPropagation();
           e.preventDefault();
-          renameProject(p.id);
+          openEditProjectModal(p.id);
           return;
         }
         selectProject(p.id);
@@ -2236,9 +2236,9 @@
             <p class="text-[10px] font-bold uppercase tracking-widest opacity-50">Proyecto · ${project.my_role === "admin" ? "Administrador" : project.my_role === "owner" ? "Propietario" : project.my_role === "editor" ? "Editor" : "Lector"}</p>
             <div class="home-project-title-row">
               <h3 class="home-project-title font-semibold tracking-tight">${escapeHtml(project.name)}</h3>
-              <button type="button" class="home-project-edit-name-btn" id="btnEditProjectName" title="Editar nombre del proyecto" aria-label="Editar nombre del proyecto">
+              <button type="button" class="home-project-edit-name-btn" id="btnEditProjectName" title="Editar datos del proyecto" aria-label="Editar datos del proyecto">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-                <span>Editar nombre</span>
+                <span>Editar datos</span>
               </button>
             </div>
             <div class="home-project-meta-chips">
@@ -2255,7 +2255,7 @@
             }
             <div class="flex flex-wrap gap-2 home-header-actions">
             <button type="button" class="btn-secondary text-xs py-2 px-3" id="btnBackToIA"><span class="hp-btn-full">Volver a IA</span><span class="hp-btn-short">Volver</span></button>
-            <button type="button" class="btn-secondary text-xs py-2 px-3" id="btnEditProjectNameHeader" title="Editar nombre del proyecto"><svg class="inline-block mr-1.5 -mt-0.5" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg><span class="hp-btn-full">Editar nombre</span><span class="hp-btn-short">Editar</span></button>
+            <button type="button" class="btn-secondary text-xs py-2 px-3" id="btnEditProjectNameHeader" title="Editar datos del proyecto"><svg class="inline-block mr-1.5 -mt-0.5" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg><span class="hp-btn-full">Editar datos</span><span class="hp-btn-short">Editar</span></button>
             ${
               isCompleted
                 ? `<button type="button" class="btn-secondary text-xs py-2 px-3" id="btnCompletionOverviewHeader"><span class="hp-btn-full">Resumen de cierre</span><span class="hp-btn-short">Resumen</span></button>`
@@ -2440,8 +2440,8 @@
       renderDetail(project);
     });
     bindClick("#btnReopenStage", () => reopenStage(project.id, stage.stage_number));
-    bindClick("#btnEditProjectName", () => renameProject(project.id));
-    bindClick("#btnEditProjectNameHeader", () => renameProject(project.id));
+    bindClick("#btnEditProjectName", () => openEditProjectModal(project.id));
+    bindClick("#btnEditProjectNameHeader", () => openEditProjectModal(project.id));
     bindClick("#btnDeleteProject", () => deleteProject(project.id));
     bindClick("#btnInviteMember", () => openInviteModal(project.id));
     bindClick("#btnInviteUpgrade", () => {
@@ -3857,6 +3857,11 @@
   let searchTimer = null;
   let searchSeq = 0;
   let detailMap = null;
+  let editMap = null;
+  let editMarker = null;
+  let editMapReady = false;
+  let editSearchTimer = null;
+  let editSearchSeq = 0;
 
   function parseCoord(value) {
     if (value == null || value === "") return null;
@@ -4092,6 +4097,218 @@
     destroyCreateMap();
   }
 
+  function destroyEditMap() {
+    if (editMap) {
+      editMap.remove();
+      editMap = null;
+      editMarker = null;
+      editMapReady = false;
+    }
+  }
+
+  function ensureEditMapVisible() {
+    const wrap = $("#hpEditLocationMapWrap");
+    const btn = $("#hpEditLocToggleMap");
+    if (wrap) {
+      wrap.classList.remove("hidden");
+      wrap.hidden = false;
+    }
+    if (btn) btn.setAttribute("aria-pressed", "true");
+    initEditMap();
+  }
+
+  function toggleEditMap() {
+    const wrap = $("#hpEditLocationMapWrap");
+    const btn = $("#hpEditLocToggleMap");
+    if (!wrap) return;
+    const open = wrap.classList.contains("hidden") || wrap.hidden;
+    if (open) {
+      ensureEditMapVisible();
+    } else {
+      wrap.classList.add("hidden");
+      wrap.hidden = true;
+      if (btn) btn.setAttribute("aria-pressed", "false");
+    }
+  }
+
+  function setEditCoords(lat, lng, label) {
+    const latEl = $("#hpEditLat");
+    const lngEl = $("#hpEditLng");
+    const locEl = $("#hpEditLocation");
+    const coordsEl = $("#hpEditLocationCoords");
+    if (latEl) latEl.value = lat != null ? String(lat) : "";
+    if (lngEl) lngEl.value = lng != null ? String(lng) : "";
+    if (label && locEl && document.activeElement !== locEl) {
+      locEl.value = label;
+    } else if (label && locEl && !locEl.value.trim()) {
+      locEl.value = label;
+    }
+    if (coordsEl) {
+      if (lat != null && lng != null && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+        coordsEl.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">my_location</span> ${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+        coordsEl.classList.remove("hidden");
+        coordsEl.hidden = false;
+      } else {
+        coordsEl.textContent = "";
+        coordsEl.classList.add("hidden");
+        coordsEl.hidden = true;
+      }
+    }
+  }
+
+  function initEditMap() {
+    if (typeof window.L === "undefined") {
+      window.showToast?.("Mapa no disponible (Leaflet no cargó)");
+      return;
+    }
+    const el = $("#hpEditLocationMap");
+    if (!el) return;
+
+    const latVal = parseCoord($("#hpEditLat")?.value);
+    const lngVal = parseCoord($("#hpEditLng")?.value);
+    const lat = latVal ?? CHIAPAS_CENTER[0];
+    const lng = lngVal ?? CHIAPAS_CENTER[1];
+
+    if (!editMap) {
+      editMap = window.L.map(el, {
+        maxBounds: CHIAPAS_BOUNDS,
+        maxBoundsViscosity: 0.65,
+      }).setView([lat, lng], latVal != null ? 14 : 12);
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap",
+      }).addTo(editMap);
+      editMarker = window.L.marker([lat, lng], { draggable: true }).addTo(editMap);
+      editMarker.on("dragend", () => {
+        const p = editMarker.getLatLng();
+        reverseFillEdit(p.lat, p.lng);
+      });
+      editMap.on("click", (e) => {
+        editMarker.setLatLng(e.latlng);
+        reverseFillEdit(e.latlng.lat, e.latlng.lng);
+      });
+      editMapReady = true;
+    } else {
+      editMarker.setLatLng([lat, lng]);
+      editMap.setView([lat, lng], editMap.getZoom());
+    }
+    setTimeout(() => editMap?.invalidateSize(), 80);
+    setTimeout(() => editMap?.invalidateSize(), 250);
+  }
+
+  async function reverseFillEdit(lat, lng) {
+    setEditCoords(lat, lng, null);
+    try {
+      const res = await PlanoAuth.apiFetch(
+        `/api/home-projects/geo/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && (data.label || data.display_name)) {
+        setEditCoords(lat, lng, data.label || data.display_name);
+      } else {
+        setEditCoords(lat, lng, null);
+      }
+    } catch {
+      setEditCoords(lat, lng, null);
+    }
+  }
+
+  function useMyLocationEdit() {
+    if (!navigator.geolocation) {
+      window.showToast?.("Geolocalización no disponible en este navegador");
+      return;
+    }
+    window.showToast?.("Obteniendo ubicación GPS…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        ensureEditMapVisible();
+        if (editMarker && editMap) {
+          editMarker.setLatLng([lat, lng]);
+          editMap.setView([lat, lng], 15);
+        }
+        reverseFillEdit(lat, lng);
+      },
+      (err) => {
+        const msg =
+          err?.code === 1
+            ? "Permiso de ubicación denegado"
+            : "No se pudo obtener tu ubicación";
+        window.showToast?.(msg);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+    );
+  }
+
+  function hideEditSuggest() {
+    const box = $("#hpEditLocationSuggest");
+    if (!box) return;
+    box.innerHTML = "";
+    box.classList.add("hidden");
+    box.hidden = true;
+  }
+
+  function showEditSuggest(results) {
+    const box = $("#hpEditLocationSuggest");
+    if (!box) return;
+    if (!results.length) {
+      hideEditSuggest();
+      return;
+    }
+    box.innerHTML = results
+      .map(
+        (r, i) =>
+          `<button type="button" data-idx="${i}">${escapeHtml(r.label || r.display_name || "")}</button>`
+      )
+      .join("");
+    box.classList.remove("hidden");
+    box.hidden = false;
+    box.querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => {
+        const item = results[Number(btn.dataset.idx)];
+        if (!item) return;
+        applyPlaceEdit(item, { openMap: true });
+        hideEditSuggest();
+      };
+    });
+  }
+
+  function applyPlaceEdit(place, { openMap = false } = {}) {
+    const lat = Number(place.latitude);
+    const lng = Number(place.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    setEditCoords(lat, lng, place.label || place.display_name || "");
+    if (openMap) ensureEditMapVisible();
+    if (editMap && editMarker) {
+      editMarker.setLatLng([lat, lng]);
+      editMap.setView([lat, lng], Math.max(editMap.getZoom(), 13));
+    }
+  }
+
+  async function searchLocationEdit(query) {
+    const q = String(query || "").trim();
+    if (q.length < 2) {
+      hideEditSuggest();
+      return;
+    }
+    const seq = ++editSearchSeq;
+    try {
+      const res = await PlanoAuth.apiFetch(
+        `/api/home-projects/geo/search?q=${encodeURIComponent(q)}&limit=8`
+      );
+      const data = await res.json().catch(() => ({}));
+      if (seq !== editSearchSeq) return;
+      if (!res.ok) {
+        hideEditSuggest();
+        return;
+      }
+      showEditSuggest(data.results || []);
+    } catch {
+      if (seq === editSearchSeq) hideEditSuggest();
+    }
+  }
+
   let activeDetailProjectCoords = null;
 
   function renderDetailMap(project) {
@@ -4169,15 +4386,41 @@
     const description = ($("#hpCreateDescription")?.value || "").trim();
     const latitude = parseCoord($("#hpCreateLat")?.value);
     const longitude = parseCoord($("#hpCreateLng")?.value);
+
     if (name.length < 2) {
-      window.showToast?.("El nombre debe tener al menos 2 caracteres");
+      window.showToast?.("El nombre del proyecto es obligatorio (mínimo 2 caracteres)", { variant: "warning" });
+      $("#hpCreateName")?.focus();
       return;
     }
-    const body = { name, client_name: clientName, location, description };
-    if (latitude != null && longitude != null) {
-      body.latitude = latitude;
-      body.longitude = longitude;
+    if (clientName.length < 2) {
+      window.showToast?.("El nombre del cliente es obligatorio", { variant: "warning" });
+      $("#hpCreateClient")?.focus();
+      return;
     }
+    if (location.length < 2) {
+      window.showToast?.("La ubicación o dirección es obligatoria", { variant: "warning" });
+      $("#hpCreateLocation")?.focus();
+      return;
+    }
+    if (latitude == null || longitude == null || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      window.showToast?.("La geolocalización es obligatoria. Selecciona la ubicación en el mapa o pulsa 'Usar mi ubicación'", { variant: "warning" });
+      ensureCreateMapVisible();
+      return;
+    }
+    if (description.length < 2) {
+      window.showToast?.("La descripción o notas del proyecto es obligatoria", { variant: "warning" });
+      $("#hpCreateDescription")?.focus();
+      return;
+    }
+
+    const body = {
+      name,
+      client_name: clientName,
+      location,
+      latitude,
+      longitude,
+      description,
+    };
     const res = await PlanoAuth.apiFetch("/api/home-projects", {
       method: "POST",
       body: JSON.stringify(body),
@@ -4194,7 +4437,116 @@
     viewedStage = 1;
     selectProject(data.id);
     renderList();
-    window.showToast?.("Proyecto creado");
+    window.showToast?.("Proyecto creado con éxito", { variant: "success" });
+  }
+
+  function openEditProjectModal(projectId) {
+    const project = projects.find((p) => p.id === projectId);
+    if (!project) return;
+    if (!canEdit(project)) {
+      window.showToast?.("No tienes permisos para editar este proyecto", { variant: "warning" });
+      return;
+    }
+    const dlg = $("#homeProjectEditModal");
+    if (!dlg) return;
+
+    $("#hpEditProjectId").value = project.id;
+    $("#hpEditName").value = project.name || "";
+    $("#hpEditClient").value = project.client_name || "";
+    $("#hpEditLocation").value = project.location || "";
+    $("#hpEditDescription").value = project.description || "";
+
+    const lat = project.latitude != null ? Number(project.latitude) : null;
+    const lng = project.longitude != null ? Number(project.longitude) : null;
+    setEditCoords(lat, lng, null);
+
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "");
+
+    ensureEditMapVisible();
+  }
+
+  function closeEditProjectModal() {
+    const dlg = $("#homeProjectEditModal");
+    if (!dlg) return;
+    if (typeof dlg.close === "function") dlg.close();
+    else dlg.removeAttribute("open");
+    hideEditSuggest();
+    destroyEditMap();
+  }
+
+  async function saveProjectEditFromForm(event) {
+    event.preventDefault();
+    const projectId = ($("#hpEditProjectId")?.value || "").trim();
+    if (!projectId) return;
+
+    const name = ($("#hpEditName")?.value || "").trim();
+    const clientName = ($("#hpEditClient")?.value || "").trim();
+    const location = ($("#hpEditLocation")?.value || "").trim();
+    const description = ($("#hpEditDescription")?.value || "").trim();
+    const latitude = parseCoord($("#hpEditLat")?.value);
+    const longitude = parseCoord($("#hpEditLng")?.value);
+
+    if (name.length < 2) {
+      window.showToast?.("El nombre del proyecto es obligatorio (mínimo 2 caracteres)", { variant: "warning" });
+      $("#hpEditName")?.focus();
+      return;
+    }
+    if (clientName.length < 2) {
+      window.showToast?.("El nombre del cliente es obligatorio", { variant: "warning" });
+      $("#hpEditClient")?.focus();
+      return;
+    }
+    if (location.length < 2) {
+      window.showToast?.("La ubicación o dirección es obligatoria", { variant: "warning" });
+      $("#hpEditLocation")?.focus();
+      return;
+    }
+    if (latitude == null || longitude == null || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      window.showToast?.("La geolocalización es obligatoria. Selecciona la ubicación en el mapa o pulsa 'Usar mi ubicación'", { variant: "warning" });
+      ensureEditMapVisible();
+      return;
+    }
+    if (description.length < 2) {
+      window.showToast?.("La descripción del proyecto es obligatoria", { variant: "warning" });
+      $("#hpEditDescription")?.focus();
+      return;
+    }
+
+    const payload = {
+      name,
+      client_name: clientName,
+      location,
+      latitude,
+      longitude,
+      description,
+    };
+
+    try {
+      const res = await PlanoAuth.apiFetch(`/api/home-projects/${encodeURIComponent(projectId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        window.showToast?.(apiErrorMessage(data, "No se pudieron guardar los cambios"));
+        return;
+      }
+
+      const idx = projects.findIndex((p) => p.id === projectId);
+      if (idx >= 0) {
+        projects[idx] = Object.assign({}, projects[idx], data);
+      }
+      await persistProjectsCache();
+      closeEditProjectModal();
+      renderList();
+      if (activeId === projectId) {
+        renderDetail(projects[idx] || data);
+      }
+      window.showToast?.("Datos del proyecto actualizados correctamente", { variant: "success" });
+    } catch (err) {
+      window.showToast?.(err.message || "Error al actualizar proyecto");
+    }
   }
 
   $("#btnNewHomeProject")?.addEventListener("click", openCreateModal);
@@ -4240,6 +4592,26 @@
   });
   $("#hpCreateLocation")?.addEventListener("keydown", (e) => {
     if (e.key === "Escape") hideSuggest();
+  });
+
+  $("#btnCloseHomeProjectEdit")?.addEventListener("click", closeEditProjectModal);
+  $("#btnCancelHomeProjectEdit")?.addEventListener("click", closeEditProjectModal);
+  $("#homeProjectEditForm")?.addEventListener("submit", saveProjectEditFromForm);
+  $("#hpEditLocMyPos")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    useMyLocationEdit();
+  });
+  $("#hpEditLocToggleMap")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    toggleEditMap();
+  });
+  $("#hpEditLocation")?.addEventListener("input", (e) => {
+    const value = e.target.value || "";
+    if (editSearchTimer) clearTimeout(editSearchTimer);
+    editSearchTimer = setTimeout(() => searchLocationEdit(value), 380);
+  });
+  $("#hpEditLocation")?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideEditSuggest();
   });
   document.addEventListener("click", (e) => {
     const field = e.target?.closest?.(".hp-location-field");
