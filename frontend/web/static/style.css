@@ -6826,12 +6826,14 @@ html.dark .welcome-bg {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
+  gap: 0.75rem !important;
   width: 100% !important;
-  max-width: 53.5rem !important;
+  max-width: 62rem !important;
   height: 3.35rem !important;
   margin: 0 auto !important;
-  padding: 0.35rem 0.55rem 0.35rem 1.15rem !important;
+  padding: 0 0.75rem 0 1.15rem !important;
   border-radius: 9999px !important;
+  box-sizing: border-box !important;
   background: rgba(10, 10, 12, 0.74) !important;
   backdrop-filter: blur(24px) saturate(190%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
@@ -6856,6 +6858,7 @@ html.dark .welcome-bg {
     inset 0 1px 0 0 rgba(255, 255, 255, 0.2) !important;
 }
 .welcome-nav-brand {
+  flex: 0 0 auto !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 0.55rem !important;
@@ -6866,7 +6869,8 @@ html.dark .welcome-bg {
   text-transform: uppercase !important;
   text-decoration: none !important;
   white-space: nowrap !important;
-  padding-right: 0.5rem !important;
+  padding-right: 0.35rem !important;
+  height: 100% !important;
   transition: opacity 0.2s ease !important;
 }
 .welcome-nav-brand:hover {
@@ -6914,13 +6918,18 @@ html.dark .welcome-bg {
   display: none !important;
 }
 .welcome-nav-actions {
-  display: flex !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
   align-items: center !important;
   justify-content: flex-end !important;
-  gap: 0.4rem !important;
+  gap: 0.45rem !important;
+  height: 100% !important;
   white-space: nowrap !important;
 }
 .welcome-nav-login {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   color: rgba(255, 255, 255, 0.72) !important;
   font-size: 0.78rem !important;
   font-weight: 600 !important;
@@ -6928,6 +6937,8 @@ html.dark .welcome-bg {
   text-decoration: none !important;
   padding: 0.42rem 0.8rem !important;
   border-radius: 9999px !important;
+  margin: 0 !important;
+  line-height: 1 !important;
   transition: color 0.18s ease, background-color 0.18s ease !important;
 }
 .welcome-nav-login:hover,
@@ -6936,6 +6947,10 @@ html.dark .welcome-bg {
   background: rgba(255, 255, 255, 0.1) !important;
 }
 .welcome-nav-cta-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 100% !important;
   background: none !important;
   padding: 0 !important;
   border-radius: 9999px !important;
@@ -6957,6 +6972,8 @@ html.dark .welcome-bg {
   letter-spacing: 0.02em !important;
   text-transform: none !important;
   text-decoration: none !important;
+  margin: 0 !important;
+  line-height: 1 !important;
   box-shadow: 0 2px 10px rgba(255, 255, 255, 0.18) !important;
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, background-color 0.18s ease !important;
 }
@@ -7023,29 +7040,90 @@ html[data-theme="light"] .welcome-nav-cta:hover {
 }
 @media (max-width: 640px) {
   .welcome-nav {
-    padding: 0.65rem 0.75rem 0 !important;
+    padding: 0.6rem 0.75rem 0 !important;
   }
   .welcome-nav-inner {
     max-width: 100% !important;
-    padding: 0.3rem 0.45rem 0.3rem 0.85rem !important;
-    height: 3.05rem !important;
+    height: 3.15rem !important;
+    padding: 0 0.55rem 0 0.85rem !important;
+    gap: 0.5rem !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+  .welcome-nav-brand {
+    gap: 0.45rem !important;
+    padding-right: 0 !important;
+    height: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
   }
   .welcome-nav-brand-text {
     font-size: 0.74rem !important;
+    letter-spacing: 0.14em !important;
+    line-height: 1 !important;
+  }
+  .welcome-nav-brand-icon {
+    height: 1.45rem !important;
+    width: auto !important;
+    flex-shrink: 0 !important;
+  }
+  .welcome-nav-actions {
+    height: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+  }
+  .welcome-nav-cta-wrap {
+    height: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+  .welcome-nav-cta,
+  .welcome-nav-cta-wrap .welcome-nav-cta {
+    padding: 0 0.85rem !important;
+    min-height: 2.15rem !important;
+    height: 2.15rem !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    border-radius: 9999px !important;
   }
   .welcome-nav-login {
     display: none !important;
   }
-  .welcome-nav-cta,
-  .welcome-nav-cta-wrap .welcome-nav-cta {
-    padding: 0 0.9rem !important;
-    min-height: 2.1rem !important;
-    height: 2.1rem !important;
+  /* En páginas de auth (/login, /login#register), mostrar 'Ingresar' y 'Crear cuenta' perfectamente centrados */
+  .auth-page .welcome-nav-login {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 2.15rem !important;
+    height: 2.15rem !important;
+    padding: 0 0.65rem !important;
     font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    border-radius: 9999px !important;
+    margin: 0 !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+  }
+  .auth-page .welcome-nav-login.is-active {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+  }
+  html.light .auth-page .welcome-nav-login,
+  html[data-theme="light"] .auth-page .welcome-nav-login {
+    color: rgba(0, 0, 0, 0.7) !important;
+  }
+  html.light .auth-page .welcome-nav-login.is-active,
+  html[data-theme="light"] .auth-page .welcome-nav-login.is-active {
+    color: #000 !important;
+    background: rgba(0, 0, 0, 0.08) !important;
   }
 }
 @media (max-width: 900px) {
-  .welcome-nav-login {
+  body:not(.auth-page) .welcome-nav-login {
     display: none !important;
   }
 }

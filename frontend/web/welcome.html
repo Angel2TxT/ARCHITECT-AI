@@ -1446,13 +1446,16 @@
     }
     @media (max-width: 640px) {
       .welcome-nav {
-        padding: 0.65rem 0.75rem 0 !important;
+        padding: 0.6rem 0.75rem 0 !important;
       }
       .welcome-nav-inner {
         max-width: 100% !important;
-        padding: 0.3rem 0.45rem 0.3rem 0.85rem !important;
-        height: 3.05rem !important;
+        height: 3.15rem !important;
+        padding: 0 0.55rem 0 0.85rem !important;
         gap: 0.5rem !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
       }
       .welcome-nav-links {
         display: none !important;
@@ -1460,34 +1463,57 @@
       .welcome-nav-brand {
         gap: 0.45rem !important;
         padding-right: 0 !important;
+        height: 100% !important;
+        display: inline-flex !important;
+        align-items: center !important;
       }
       .welcome-nav-brand-text {
         font-size: 0.74rem !important;
-        letter-spacing: 0.12em !important;
+        letter-spacing: 0.14em !important;
+        line-height: 1 !important;
       }
       .welcome-nav-brand-icon {
-        height: 1.4rem !important;
+        height: 1.45rem !important;
+        width: auto !important;
+        flex-shrink: 0 !important;
       }
       .welcome-nav-actions {
+        height: 100% !important;
+        display: inline-flex !important;
+        align-items: center !important;
         gap: 0.35rem !important;
       }
       .welcome-nav-login {
         display: none !important;
       }
       .welcome-nav-apk-btn {
-        padding: 0.35rem 0.55rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 0 0.6rem !important;
         border-radius: 9999px !important;
-        height: 2.1rem !important;
+        height: 2.15rem !important;
+        min-height: 2.15rem !important;
+        margin: 0 !important;
       }
       .welcome-nav-apk-btn .apk-btn-text {
         display: none !important;
       }
+      .welcome-nav-cta-wrap {
+        height: 100% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+      }
       .welcome-nav-cta,
       .welcome-nav-cta-wrap .welcome-nav-cta {
-        padding: 0 0.9rem !important;
-        min-height: 2.1rem !important;
-        height: 2.1rem !important;
+        padding: 0 0.85rem !important;
+        min-height: 2.15rem !important;
+        height: 2.15rem !important;
         font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+        border-radius: 9999px !important;
       }
     }
     @media (max-width: 1100px) {
