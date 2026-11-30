@@ -24,7 +24,10 @@ from services.fcm_service import (
     register_device_token,
     unregister_device_token,
 )
-from services.subscription_service import subscription_payload
+from services.subscription_service import (
+    assert_can_use_mobile_app,
+    subscription_payload,
+)
 
 router = APIRouter(prefix="/api/mobile", tags=["mobile"])
 
@@ -81,6 +84,11 @@ def mobile_login(
 ):
     """Inicia sesión y devuelve JWT para la app móvil."""
     result = login_endpoint(body, db)
+    user_id = (result.user or {}).get("id")
+    if user_id:
+        user = db.query(User).filter(User.id == user_id).first()
+        if user:
+            assert_can_use_mobile_app(db, user)
     return {
         "ok": True,
         "access_token": result.access_token,
@@ -96,6 +104,7 @@ def mobile_me(
     db: Annotated[Session, Depends(get_db)],
 ):
     """Devuelve el perfil del usuario autenticado para la app móvil."""
+    assert_can_use_mobile_app(db, user)
     return {
         "ok": True,
         "user": _user_out(user),
@@ -110,6 +119,7 @@ def mobile_patch_me(
     db: Annotated[Session, Depends(get_db)],
 ):
     """Actualiza el nombre del perfil."""
+    assert_can_use_mobile_app(db, user)
     result = patch_me_endpoint(body, user, db)
     return {"ok": True, "user": result.get("user")}
 
@@ -121,6 +131,7 @@ def mobile_register_device_token(
     db: Annotated[Session, Depends(get_db)],
 ):
     """Registra el token FCM del dispositivo para recibir push."""
+    assert_can_use_mobile_app(db, user)
     try:
         row = register_device_token(
             db, user.id, body.token, platform=body.platform
@@ -160,6 +171,7 @@ async def mobile_analyze(
     jurisdiction: str = Form(""),
 ):
     """Sube un plano desde la app móvil y devuelve el resultado de análisis."""
+    assert_can_use_mobile_app(db, user)
     return await analyze_endpoint(
         user=user,
         db=db,

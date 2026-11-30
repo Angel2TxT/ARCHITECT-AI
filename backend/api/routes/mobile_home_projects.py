@@ -47,7 +47,21 @@ from services.home_project_service import (
     update_stage,
 )
 
-router = APIRouter(prefix="/api/mobile/home-projects", tags=["mobile-home-projects"])
+from services.subscription_service import assert_can_use_mobile_app
+
+
+def _require_mobile_plan(
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    assert_can_use_mobile_app(db, user)
+
+
+router = APIRouter(
+    prefix="/api/mobile/home-projects",
+    tags=["mobile-home-projects"],
+    dependencies=[Depends(_require_mobile_plan)],
+)
 
 _MOBILE_PREFIX = "/api/mobile/home-projects"
 
