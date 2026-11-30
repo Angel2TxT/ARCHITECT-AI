@@ -23,7 +23,10 @@ services:
       dockerfile: Dockerfile
     container_name: architect-backend
     env_file:
-      - backend/.env
+      - path: .env
+        required: false
+      - path: backend/.env
+        required: false
     environment:
       DATABASE_URL: mysql+pymysql://architect:architect_pass@mysql:3306/architect?charset=utf8mb4
       ADMIN_EMAIL: admin@architect.local

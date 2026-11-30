@@ -33,19 +33,19 @@ def wait_for_database() -> None:
 def main() -> int:
     wait_for_database()
     subprocess.check_call([sys.executable, "scripts/init_db.py"])
-    return subprocess.call(
-        [
-            sys.executable,
-            "-m",
-            "uvicorn",
-            "api.server:app",
-            "--host",
-            "0.0.0.0",
-            "--port",
-            "8000",
-            "--reload",
-        ]
-    )
+    cmd = [
+        sys.executable,
+        "-m",
+        "uvicorn",
+        "api.server:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+    ]
+    if os.getenv("UVICORN_RELOAD", "false").lower() in ("true", "1", "yes"):
+        cmd.append("--reload")
+    return subprocess.call(cmd)
 
 
 if __name__ == "__main__":
