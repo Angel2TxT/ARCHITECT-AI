@@ -4942,14 +4942,23 @@ body.chat-active .main-content::before {
   display: none;
 }
 
-/* Móvil: sidebar como overlay al abrir; rail oculto al colapsar */
+/* Móvil: sidebar como overlay al abrir; rail oculto al colapsar; contenido ocupa 100% de la pantalla */
 @media (max-width: 767px) {
-  body:not(.sidebar-collapsed) .main-content {
+  .main-content,
+  body:not(.sidebar-collapsed) .main-content,
+  body.sidebar-collapsed .main-content {
     margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
-  body:not(.sidebar-collapsed) .composer-dock {
+  .composer-dock,
+  body:not(.sidebar-collapsed) .composer-dock,
+  body.sidebar-collapsed .composer-dock {
     left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   body.sidebar-collapsed .sidebar {
@@ -4961,12 +4970,6 @@ body.chat-active .main-content::before {
 
   body.sidebar-collapsed .sidebar-rail {
     display: none !important;
-  }
-
-  body.sidebar-collapsed .main-content,
-  body.sidebar-collapsed .composer-dock {
-    margin-left: 0 !important;
-    left: 0 !important;
   }
 
   body:not(.sidebar-collapsed) .sidebar {
@@ -5213,8 +5216,9 @@ body.chat-active .main-content::before {
     transform: none !important;
     margin: auto 0 !important;
     padding: 0.5rem 0.25rem !important;
-    width: 100%;
-    max-width: 28rem;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     overflow: visible !important;
     position: relative;
     z-index: 2;
@@ -5266,27 +5270,32 @@ body.chat-active .main-content::before {
   .welcome-suggestions-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 0.55rem !important;
-    max-width: 24rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
     margin-top: 1rem !important;
-    padding: 0 !important;
+    padding: 0 0.5rem !important;
+    box-sizing: border-box !important;
   }
 
   .welcome-suggestion-chip {
     padding: 0.65rem 0.75rem !important;
     gap: 0.55rem !important;
     border-radius: 12px !important;
-  }
-
-  .welcome-suggestion-chip .chip-icon {
-    font-size: 1.15rem !important;
+    min-width: 0 !important;
   }
 
   .welcome-suggestion-chip .chip-title {
-    font-size: 0.74rem !important;
+    font-size: 0.76rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   .welcome-suggestion-chip .chip-desc {
-    font-size: 0.64rem !important;
+    font-size: 0.65rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   /* Caja anclada al fondo en móvil para ergonomía de pulgar */
