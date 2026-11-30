@@ -15,7 +15,7 @@
   <script src="/static/vendor/tailwind.js"></script>
   <link href="/static/fonts/inter.css" rel="stylesheet" />
   <link href="/static/fonts/material-symbols.css" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=187" />
+  <link rel="stylesheet" href="/static/style.css?v=188" />
   <link rel="stylesheet" href="/static/vendor/leaflet.css" />
   <style id="loader-critical">
     body.app-loading { overflow: hidden; }
@@ -376,37 +376,7 @@
             <span class="assistant-mode-badge hidden mt-3 inline-block rounded-full px-3 py-1 text-[11px] font-medium" id="assistantModeBadge"></span>
           </div>
 
-          <!-- Sugerencias de inicio / Acciones rápidas -->
-          <div class="welcome-suggestions-grid" id="welcomeSuggestions">
-            <button type="button" class="welcome-suggestion-chip" data-action="upload" title="Subir plano para análisis">
-              <span class="material-symbols-outlined chip-icon text-emerald-400">upload_file</span>
-              <div class="chip-content">
-                <span class="chip-title">Subir plano</span>
-                <span class="chip-desc">Imagen, PDF o CAD</span>
-              </div>
-            </button>
-            <button type="button" class="welcome-suggestion-chip" data-prompt="¿Cuáles son las medidas mínimas de puertas, ventanas y recámaras según la norma?" title="Consultar medidas mínimas">
-              <span class="material-symbols-outlined chip-icon text-cyan-400">straighten</span>
-              <div class="chip-content">
-                <span class="chip-title">Medidas mínimas</span>
-                <span class="chip-desc">Puertas y ventanas</span>
-              </div>
-            </button>
-            <button type="button" class="welcome-suggestion-chip" data-prompt="¿Qué requisitos de habitabilidad y seguridad exige el reglamento de Tuxtla Gutiérrez para casa habitación?" title="Revisar normativas locales">
-              <span class="material-symbols-outlined chip-icon text-amber-400">gavel</span>
-              <div class="chip-content">
-                <span class="chip-title">Normativa Tuxtla</span>
-                <span class="chip-desc">Reglamento local</span>
-              </div>
-            </button>
-            <button type="button" class="welcome-suggestion-chip" data-action="home-project" title="Gestionar proyectos casa hogar">
-              <span class="material-symbols-outlined chip-icon text-violet-400">home_work</span>
-              <div class="chip-content">
-                <span class="chip-title">Casa hogar</span>
-                <span class="chip-desc">9 etapas de obra</span>
-              </div>
-            </button>
-          </div>
+
         </div>
 
         <div class="messages mx-auto w-full max-w-3xl" id="messages" hidden></div>
