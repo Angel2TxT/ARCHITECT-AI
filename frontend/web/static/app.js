@@ -4142,6 +4142,7 @@ $("#btnWorkspace")?.addEventListener("click", (e) => {
 });
 $("#btnHomeProjects")?.addEventListener("click", (e) => {
   e.preventDefault();
+  if (isMobileLayout()) setSidebarCollapsed(true);
   if (window.HomeProjectsUI?.open) {
     window.HomeProjectsUI.open();
   } else {
@@ -4502,6 +4503,7 @@ document.addEventListener("click", (e) => {
   if (action === "upload") {
     $("#fileInput")?.click();
   } else if (action === "home-project") {
+    if (isMobileLayout()) setSidebarCollapsed(true);
     $("#btnHomeProjects")?.click();
   } else if (promptText) {
     const input = $("#messageInput");
@@ -5931,8 +5933,15 @@ async function boot() {
       await initGuestApp(openHomeProjects);
     }
 
-    if (openHomeProjects && PlanoAuth.getToken()) {
-      window.HomeProjectsUI?.open();
+    if (openHomeProjects) {
+      if (PlanoAuth.getToken()) {
+        window.HomeProjectsUI?.open();
+      } else {
+        sessionStorage.setItem("open_home_projects", "1");
+        showToast("Inicia sesión o crea tu cuenta para entrar a Casa Hogar");
+        window.location.href = "/login?next=" + encodeURIComponent("/casa-hogar");
+        return;
+      }
     }
 
     if (!$("#welcome")?.hidden) {

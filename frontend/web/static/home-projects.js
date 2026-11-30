@@ -1023,13 +1023,28 @@
     }
   }
 
+  function updateMobileTopBarForHome(inHome, projectName) {
+    const title = $("#mobileTopBarTitle") || document.querySelector(".mobile-top-bar-title");
+    const newChatBtn = $("#btnMobileNewChat");
+    const homeNewBtn = $("#btnMobileHomeNew");
+    if (inHome) {
+      if (title) title.textContent = (projectName || "CASA HOGAR").toUpperCase();
+      if (newChatBtn) newChatBtn.classList.add("hidden");
+      if (homeNewBtn) homeNewBtn.classList.remove("hidden");
+    } else {
+      if (title) title.textContent = "ARCHITECT";
+      if (newChatBtn) newChatBtn.classList.remove("hidden");
+      if (homeNewBtn) homeNewBtn.classList.add("hidden");
+    }
+  }
+
   function open() {
     const hasToken =
       (typeof PlanoAuth?.hasLocalSession === "function" && PlanoAuth.hasLocalSession()) ||
       (typeof PlanoAuth?.getToken === "function" && PlanoAuth.getToken());
     if ((typeof window.getIsGuestMode === "function" && window.getIsGuestMode()) || !hasToken) {
       sessionStorage.setItem("open_home_projects", "1");
-      window.location.href = "/login?next=" + encodeURIComponent("/legacy-app?home-projects=1");
+      window.location.href = "/login?next=" + encodeURIComponent("/casa-hogar");
       return;
     }
     syncHomeProjectsUrl(true, activeId);
@@ -1041,6 +1056,10 @@
     document.body.classList.add("home-projects-mode");
     setSidebarHomeMode(true);
     window.setNavActive?.("home-projects");
+    if (isMobileViewport() && typeof window.setSidebarCollapsed === "function") {
+      window.setSidebarCollapsed(true);
+    }
+    updateMobileTopBarForHome(true);
     ensureAssistFab();
     wireOfflineListeners();
     loadProjects();
@@ -1057,6 +1076,7 @@
     $("#composerDock")?.classList.remove("hidden");
     document.body.classList.remove("home-projects-mode");
     setSidebarHomeMode(false);
+    updateMobileTopBarForHome(false);
     assistChatOpen = false;
     syncAssistChatUi();
   }
@@ -2123,16 +2143,39 @@
     const empty = $("#homeProjectsEmpty");
     if (!detail) return;
     if (!project) {
+      updateMobileTopBarForHome(true, "Casa Hogar");
       detail.innerHTML = `
         <div class="home-project-scroll home-project-scroll--empty" id="homeProjectDetailScroll">
-          <div class="home-projects-empty flex flex-1 flex-col items-center justify-center text-center opacity-60" id="homeProjectsEmpty">
-            <span class="material-symbols-outlined text-4xl mb-2">home_work</span>
-            <p class="text-sm">Selecciona un proyecto o crea uno nuevo</p>
+          <div class="home-projects-empty-hero flex flex-1 flex-col items-center justify-center text-center px-4 py-12 max-w-lg mx-auto">
+            <div class="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-4 shadow-sm border border-amber-500/20">
+              <span class="material-symbols-outlined text-[36px]">home_work</span>
+            </div>
+            <h2 class="text-xl md:text-2xl font-bold tracking-tight mb-2 text-zinc-900 dark:text-zinc-100">
+              Bienvenido a Casa Hogar
+            </h2>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-6 leading-relaxed">
+              Expediente y control de obra en 9 etapas: gestiona entregables, documentos técnicos, colaboradores y presupuesto de tu proyecto residencial.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center gap-3 w-full max-w-xs">
+              <button type="button" class="btn-primary w-full py-2.5 px-4 rounded-xl font-medium flex items-center justify-center gap-2 shadow-sm cursor-pointer" id="btnEmptyCreateProject">
+                <span class="material-symbols-outlined text-[20px]">add_circle</span>
+                Nuevo proyecto
+              </button>
+              <button type="button" class="btn-secondary w-full py-2.5 px-4 rounded-xl font-medium flex items-center justify-center gap-2 cursor-pointer" id="btnEmptyJoinProject">
+                <span class="material-symbols-outlined text-[20px]">group_add</span>
+                Unirse con código
+              </button>
+            </div>
+            <button type="button" class="mt-6 text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 flex items-center gap-1.5 transition-colors cursor-pointer" id="btnEmptyBackToIa">
+              <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+              Volver a Revisión IA
+            </button>
           </div>
           ${homeFooterMarkup()}
         </div>`;
       return;
     }
+    updateMobileTopBarForHome(true, project.name);
     if (empty) empty.classList.add("hidden");
 
     const shouldResetScroll = detailView !== lastDetailView;
@@ -4736,7 +4779,32 @@
     }
   });
 
+  $("#btnMobileHomeNew")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    openCreateModal();
+  });
+
   $("#homeProjectsDetail")?.addEventListener("click", (e) => {
+    if (e.target.closest("#btnEmptyCreateProject")) {
+      e.preventDefault();
+      openCreateModal();
+      return;
+    }
+    if (e.target.closest("#btnEmptyJoinProject")) {
+      e.preventDefault();
+      openJoinModal();
+      return;
+    }
+    if (e.target.closest("#btnEmptyBackToIa")) {
+      e.preventDefault();
+      if (typeof window.goToWorkspace === "function") {
+        window.goToWorkspace();
+      } else {
+        close();
+        window.setNavActive?.("workspace");
+      }
+      return;
+    }
     const link = e.target.closest("[data-home-footer]");
     if (!link) return;
     e.preventDefault();
