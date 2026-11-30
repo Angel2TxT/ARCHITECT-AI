@@ -230,12 +230,16 @@ def google_enabled():
 
 
 @router.get("/google")
-def google_login_start(request: Request):
+def google_login_start(request: Request, mobile: bool = False):
     if not google_oauth_configured():
         raise HTTPException(503, "Google OAuth no configurado en el servidor")
     origin = str(request.base_url).rstrip("/")
-    state = create_oauth_state(return_url=origin)
+    state = create_oauth_state(return_url=origin, mobile=mobile)
     return RedirectResponse(build_google_authorize_url(state), status_code=302)
+
+
+def _google_callback_target(base: str, is_mobile: bool) -> str:
+    return "architect://auth/callback" if is_mobile else f"{base}/login"
 
 
 @router.get("/google/callback")
@@ -254,36 +258,40 @@ async def google_login_callback(
                 base = state_data["return_url"]
         except Exception:
             pass
+    is_mobile = bool(state_data.get("mobile"))
+    target = _google_callback_target(base, is_mobile)
 
     if error:
         return RedirectResponse(
-            f"{base}/login?oauth_error={quote(error)}",
+            f"{target}?oauth_error={quote(error)}",
             status_code=302,
         )
     if not code or not state:
         return RedirectResponse(
-            f"{base}/login?oauth_error={quote('Faltan parámetros de Google')}",
+            f"{target}?oauth_error={quote('Faltan parámetros de Google')}",
             status_code=302,
         )
     try:
         if not state_data:
             state_data = verify_oauth_state(state)
+            is_mobile = bool(state_data.get("mobile"))
+            target = _google_callback_target(base, is_mobile)
         profile_raw = await exchange_google_code(code)
         profile = normalize_google_profile(profile_raw)
         user = find_or_create_google_user(db, profile)
         token = create_access_token(user.id, user.email, user.role.value)
         return RedirectResponse(
-            f"{base}/login?access_token={quote(token)}",
+            f"{target}?access_token={quote(token)}",
             status_code=302,
         )
     except HTTPException as exc:
         return RedirectResponse(
-            f"{base}/login?oauth_error={quote(str(exc.detail))}",
+            f"{target}?oauth_error={quote(str(exc.detail))}",
             status_code=302,
         )
-    except Exception as exc:
+    except Exception:
         return RedirectResponse(
-            f"{base}/login?oauth_error={quote('Error al iniciar con Google')}",
+            f"{target}?oauth_error={quote('Error al iniciar con Google')}",
             status_code=302,
         )
 

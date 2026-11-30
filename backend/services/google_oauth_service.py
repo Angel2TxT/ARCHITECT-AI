@@ -40,15 +40,17 @@ def app_frontend_base() -> str:
     return os.getenv("APP_BASE_URL", "http://127.0.0.1:8080").rstrip("/")
 
 
-def create_oauth_state(return_url: str | None = None) -> str:
+def create_oauth_state(return_url: str | None = None, mobile: bool = False) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=OAUTH_STATE_EXPIRE_MINUTES)
-    payload = {
+    payload: dict[str, object] = {
         "purpose": "google_oauth",
         "nonce": secrets.token_urlsafe(16),
         "exp": expire,
     }
     if return_url:
         payload["return_url"] = return_url
+    if mobile:
+        payload["mobile"] = True
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 

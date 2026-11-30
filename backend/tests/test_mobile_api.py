@@ -99,6 +99,19 @@ def test_google_enabled_endpoint():
     assert "client_id" in payload
 
 
+def test_google_callback_mobile_redirects_to_app_scheme():
+    from services.google_oauth_service import create_oauth_state
+
+    state = create_oauth_state(return_url="https://architect-ia.tech", mobile=True)
+    client = TestClient(app)
+    response = client.get(
+        f"/api/auth/google/callback?state={state}&error=access_denied",
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == "architect://auth/callback?oauth_error=access_denied"
+
+
 def test_mobile_google_login_requires_valid_body():
     client = TestClient(app)
     response = client.post("/api/mobile/google-login", json={"id_token": "short"})

@@ -218,9 +218,16 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  String googleAuthUrl() {
+  String googleAuthUrl({bool mobile = false}) {
     final base = _apiClient.dio.options.baseUrl;
-    return '$base/api/auth/google';
+    return mobile ? '$base/api/auth/google?mobile=true' : '$base/api/auth/google';
+  }
+
+  Future<void> clearToken() async {
+    await _secureStorage.deleteToken();
+    _currentUser = null;
+    _subscription = null;
+    notifyListeners();
   }
 
   Future<UserModel> updateProfileName(String fullName) async {

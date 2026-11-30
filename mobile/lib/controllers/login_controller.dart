@@ -1,9 +1,12 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:movil_architect/core/app_services.dart';
 import 'package:movil_architect/core/network/api_exception.dart';
 import 'package:movil_architect/models/user_credentials.dart';
 import 'package:movil_architect/services/auth_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class LoginController extends ChangeNotifier {
   LoginController({AuthService? authService})
@@ -89,36 +92,59 @@ class LoginController extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     _notify();
+    StreamSubscription<Uri>? sub;
     try {
       await AppServices.instance.apiClient.refreshBaseUrl();
-      final googleSignIn = GoogleSignIn(
-        scopes: const ['email', 'profile'],
-      );
-      try {
-        await googleSignIn.signOut();
-      } catch (_) {}
+      final authUrl = Uri.parse(_authService.googleAuthUrl(mobile: true));
+      final completer = Completer<Uri>();
+      final appLinks = AppLinks();
 
-      final account = await googleSignIn.signIn();
-      if (account == null) {
+      sub = appLinks.uriLinkStream.listen((uri) {
+        if (uri.scheme == 'architect' &&
+            uri.host == 'auth' &&
+            !completer.isCompleted) {
+          completer.complete(uri);
+        }
+      });
+
+      final launched = await launchUrl(
+        authUrl,
+        mode: LaunchMode.inAppBrowserView,
+      );
+      if (!launched) {
+        _errorMessage = 'No se pudo abrir el navegador para iniciar con Google.';
         return false;
       }
-      final googleAuth = await account.authentication;
-      final idToken = googleAuth.idToken;
-      if (idToken == null || idToken.isEmpty) {
-        _errorMessage =
-            'No se recibió el token de Google. Verifica el SHA-1 en Firebase.';
+
+      final callbackUri = await completer.future.timeout(
+        const Duration(minutes: 3),
+        onTimeout: () => throw TimeoutException('Tiempo de espera agotado'),
+      );
+
+      final oauthError = callbackUri.queryParameters['oauth_error'];
+      if (oauthError != null && oauthError.isNotEmpty) {
+        _errorMessage = oauthError;
         return false;
       }
-      await _authService.loginWithGoogleIdToken(idToken);
-      return !_disposed;
+      final accessToken = callbackUri.queryParameters['access_token'];
+      if (accessToken == null || accessToken.isEmpty) {
+        _errorMessage = 'No se recibió el token de acceso de Google.';
+        return false;
+      }
+
+      return await completeGoogle(accessToken);
+    } on TimeoutException {
+      _errorMessage = 'Se agotó el tiempo para iniciar sesión con Google.';
+      return false;
     } on ApiException catch (error) {
       _errorMessage = error.message;
       return false;
     } catch (error) {
-      debugPrint('Google Sign-In error: $error');
+      debugPrint('Google OAuth error: $error');
       _errorMessage = 'No se pudo iniciar sesión con Google.';
       return false;
     } finally {
+      await sub?.cancel();
       _isLoading = false;
       _notify();
     }
@@ -134,9 +160,11 @@ class LoginController extends ChangeNotifier {
       _authService.updateSession(user: me.user, subscription: me.subscription);
       return !_disposed;
     } on ApiException catch (error) {
+      await _authService.clearToken();
       _errorMessage = error.message;
       return false;
     } catch (_) {
+      await _authService.clearToken();
       _errorMessage = 'No se pudo completar el acceso con Google.';
       return false;
     } finally {
