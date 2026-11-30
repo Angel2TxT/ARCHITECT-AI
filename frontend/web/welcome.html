@@ -584,9 +584,9 @@
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
-      gap: 0.2rem !important;
+      gap: 0.25rem !important;
       min-width: 0 !important;
-      overflow: hidden !important;
+      flex-wrap: nowrap !important;
     }
     .welcome-nav-links a {
       color: rgba(255, 255, 255, 0.65) !important;
@@ -1420,22 +1420,24 @@
         animation: none;
       }
     }
-    @media (max-width: 1160px) {
+    @media (max-width: 1180px) {
       .welcome-nav-inner {
-        max-width: min(56rem, calc(100% - 2rem)) !important;
+        max-width: min(58rem, calc(100% - 2rem)) !important;
       }
       .welcome-nav-links a {
-        padding: 0.34rem 0.52rem !important;
+        padding: 0.32rem 0.5rem !important;
         font-size: 0.72rem !important;
+      }
+      .welcome-nav-apk-btn .apk-btn-text {
+        display: none !important;
       }
       .welcome-nav-apk-btn {
         padding: 0.34rem 0.6rem !important;
-        font-size: 0.72rem !important;
       }
     }
-    @media (max-width: 980px) {
+    @media (max-width: 1024px) {
       .welcome-nav-inner {
-        max-width: 44rem !important;
+        max-width: min(48rem, calc(100% - 1.5rem)) !important;
         padding: 0.35rem 0.6rem 0.35rem 1rem !important;
       }
       .welcome-nav-links {
