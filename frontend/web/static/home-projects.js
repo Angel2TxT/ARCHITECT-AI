@@ -3924,9 +3924,6 @@
       setTimeout(() => { if (copyText) copyText.textContent = "Copiar"; }, 2000);
     }
   }
-      window.showToast?.("Enlace copiado");
-    }
-  }
 
   /* ——— Geolocalización (Leaflet + Nominatim vía API) ——— */
   const CHIAPAS_CENTER = [16.7569, -93.1292];
