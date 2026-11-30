@@ -2303,7 +2303,7 @@ def accept_project_invite(db: Session, user: User, token: str) -> HomeProject:
     if invite_email and not invite_email.endswith("@obra.local") and invite_email != user_email:
         raise HTTPException(
             403,
-            f"Esta invitación fue enviada a {invite_email}. Inicia sesión con ese correo para aceptarla.",
+            "Esta invitación fue enviada a otro correo. Inicia sesión con ese correo para aceptarla.",
         )
 
     existing = (

@@ -113,7 +113,7 @@ class HomeProjectInvitesApiTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             home_project_service.accept_project_invite(mock_db, other_user, "123456")
         self.assertEqual(ctx.exception.status_code, 403)
-        self.assertIn("destinatario@example.com", str(ctx.exception.detail))
+        self.assertIn("otro correo", str(ctx.exception.detail).lower())
 
 
 if __name__ == "__main__":
