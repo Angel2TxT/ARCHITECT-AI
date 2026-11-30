@@ -10,7 +10,7 @@ const PRECACHE = [
   "/static/offline-store.js?v=1",
   "/static/auth.js?v=35",
   "/static/home-projects.js?v=65",
-  "/static/style.css?v=183",
+  "/static/style.css?v=184",
   "/static/dialogs.js?v=4",
   "/static/fonts/inter.css",
   "/static/fonts/material-symbols.css",
