@@ -164,6 +164,10 @@ async def verify_google_id_token(id_token: str) -> dict:
     aud = str(data.get("aud") or "").strip()
     azp = str(data.get("azp") or "").strip()
     if allowed_auds and aud not in allowed_auds and azp not in allowed_auds:
-        raise HTTPException(401, "El token de Google no corresponde a esta aplicación")
+        print(f"[GOOGLE_OAUTH] Token rechazado: aud={aud!r} azp={azp!r} allowed={allowed_auds!r}")
+        raise HTTPException(
+            401,
+            f"El token de Google no corresponde a esta aplicación (aud={aud or azp})",
+        )
 
     return normalize_google_profile(data)
