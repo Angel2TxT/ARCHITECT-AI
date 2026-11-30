@@ -1169,15 +1169,28 @@ def _analysis_summary(db: Session, user_id: int, analysis_id: int | None) -> dic
 
 
 def _documents_for_stage(
-    project: HomeProject, stage_number: int, *, section_id: int | None = None
+    project: HomeProject,
+    stage_number: int,
+    *,
+    section_id: int | None = None,
+    db: Session | None = None,
 ) -> list[dict]:
-    docs = [
-        d
-        for d in (project.documents or [])
-        if d.stage_number == stage_number
-        and (section_id is None or d.section_id == section_id)
-    ]
-    docs.sort(key=lambda d: d.created_at or datetime.min, reverse=True)
+    if db:
+        q = db.query(HomeProjectDocument).filter(
+            HomeProjectDocument.project_id == project.id,
+            HomeProjectDocument.stage_number == stage_number,
+        )
+        if section_id is not None:
+            q = q.filter(HomeProjectDocument.section_id == section_id)
+        docs = q.order_by(HomeProjectDocument.created_at.desc()).all()
+    else:
+        docs = [
+            d
+            for d in (project.documents or [])
+            if d.stage_number == stage_number
+            and (section_id is None or d.section_id == section_id)
+        ]
+        docs.sort(key=lambda d: d.created_at or datetime.min, reverse=True)
     return [_document_payload(project, d) for d in docs]
 
 
@@ -2582,6 +2595,7 @@ def delete_stage_document(
         document_id=document_id,
     )
     db.commit()
+    db.expire_all()
 
 
 def get_stage_document(
@@ -2606,8 +2620,15 @@ def project_payload(
 ) -> dict:
     if db:
         _ensure_sections_migrated(db, project)
+        all_docs = (
+            db.query(HomeProjectDocument)
+            .filter(HomeProjectDocument.project_id == project.id)
+            .order_by(HomeProjectDocument.created_at.desc())
+            .all()
+        )
+    else:
+        all_docs = list(project.documents or [])
     catalog = _stage_catalog_by_number()
-    all_docs = list(project.documents or [])
     section_ids = [s.id for s in (project.sections or [])]
     comments_map = _comments_for_sections(db, section_ids) if db else {}
 
@@ -2717,7 +2738,7 @@ def project_payload(
                     else (_analysis_summary(db, project.user_id, stage.analysis_id) if (db and stage.analysis_id) else None)
                 ),
                 "documents": _documents_for_stage(
-                    project, stage.stage_number, section_id=None
+                    project, stage.stage_number, section_id=None, db=db
                 ),
                 "plan_review": ai_plan,
                 "ai_ask": cat.get("ai_ask", True) is not False,

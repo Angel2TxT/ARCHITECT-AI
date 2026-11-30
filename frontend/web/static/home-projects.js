@@ -2839,7 +2839,7 @@
         ) {
           return;
         }
-        deleteDocument(project.id, docId);
+        await deleteDocument(project.id, docId);
       };
     });
 
@@ -3230,19 +3230,44 @@
   }
 
   async function deleteDocument(projectId, documentId) {
-    const res = await PlanoAuth.apiFetch(
-      `/api/home-projects/${encodeURIComponent(projectId)}/documents/${documentId}`,
-      { method: "DELETE" }
-    );
-    const data = await res.json();
-    if (!res.ok) {
-      window.showToast?.(data.detail || "No se pudo eliminar");
-      return;
+    try {
+      const res = await PlanoAuth.apiFetch(
+        `/api/home-projects/${encodeURIComponent(projectId)}/documents/${documentId}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        window.showToast?.(data.detail || "No se pudo eliminar");
+        return;
+      }
+      const updatedProject = data.project || data;
+      const idx = projects.findIndex((p) => p.id === projectId);
+      if (idx >= 0) {
+        projects[idx] = updatedProject;
+        // Limpieza local reactiva inmediata
+        if (Array.isArray(projects[idx].stages)) {
+          projects[idx].stages.forEach((st) => {
+            if (Array.isArray(st.documents)) {
+              st.documents = st.documents.filter((d) => d.id !== documentId);
+            }
+            if (Array.isArray(st.sections)) {
+              st.sections.forEach((sec) => {
+                if (Array.isArray(sec.documents)) {
+                  sec.documents = sec.documents.filter((d) => d.id !== documentId);
+                  sec.documents_count = sec.documents.length;
+                  sec.has_documents = sec.documents.length > 0;
+                }
+              });
+            }
+          });
+        }
+      }
+      await persistProjectsCache();
+      renderDetail(projects[idx] || updatedProject);
+      window.showToast?.("Archivo eliminado");
+    } catch (err) {
+      window.showToast?.(err.message || "Error al eliminar archivo");
     }
-    const idx = projects.findIndex((p) => p.id === projectId);
-    if (idx >= 0) projects[idx] = data;
-    renderDetail(projects[idx]);
-    window.showToast?.("Archivo eliminado");
   }
 
   function stripAssistDisclaimer(text) {

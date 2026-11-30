@@ -673,8 +673,15 @@ def remove_document(
     db: Annotated[Session, Depends(get_db)],
 ):
     delete_stage_document(db, user, project_id, document_id)
+    db.expire_all()
     project = get_home_project(db, user.id, project_id)
-    return _payload(db, project, user.id)
+    payload = _payload(db, project, user.id)
+    return {
+        "ok": True,
+        "deleted_id": document_id,
+        "project": payload,
+        **payload,
+    }
 
 
 @router.post("/{project_id}/advance")
