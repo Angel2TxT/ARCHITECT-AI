@@ -4,6 +4,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from api.server import app
+from api.routes.home_projects import _require_home_access
 from db.models import User
 from api.deps import get_current_user
 
@@ -28,6 +29,7 @@ class HomeProjectRenameApiTests(unittest.TestCase):
         # Override user auth para probar validación del schema
         mock_user = User(id=1, email="test@example.com", role="user")
         app.dependency_overrides[get_current_user] = lambda: mock_user
+        app.dependency_overrides[_require_home_access] = lambda: None
         try:
             res = self.client.patch("/api/home-projects/test-proj-123/rename", json={"name": "a"})
             self.assertEqual(res.status_code, 422)  # Pydantic validation error (min_length=2)
@@ -36,6 +38,7 @@ class HomeProjectRenameApiTests(unittest.TestCase):
             self.assertEqual(res_empty.status_code, 422)
         finally:
             app.dependency_overrides.pop(get_current_user, None)
+            app.dependency_overrides.pop(_require_home_access, None)
 
 
 if __name__ == "__main__":

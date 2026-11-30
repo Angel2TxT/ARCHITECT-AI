@@ -53,8 +53,9 @@ def plan_capabilities(plan: Plan | None) -> dict:
         max_projects_i = int(max_projects)
     except (TypeError, ValueError):
         max_projects_i = 1
+    is_free = bool(plan and plan.slug == "free")
     return {
-        "home_projects": bool(f.get("home_projects", True)),
+        "home_projects": False if is_free else bool(f.get("home_projects", True)),
         "team_invites": bool(f.get("team_invites", False)),
         "export": bool(f.get("export", False)),
         "mobile_app": bool(f.get("mobile_app", False)),

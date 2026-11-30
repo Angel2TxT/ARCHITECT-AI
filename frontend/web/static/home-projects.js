@@ -1047,6 +1047,15 @@
       window.location.href = "/login?next=" + encodeURIComponent("/casa-hogar");
       return;
     }
+    const sub = window.PlanoAuth?.getSubscription?.() || null;
+    const user = window.PlanoAuth?.getUser?.() || null;
+    const isAdmin = user?.role === "admin";
+    const isFreeLocked = !isAdmin && !sub?.is_unlimited && (sub?.plan?.slug === "free" || !planCaps().homeProjects);
+    if (isFreeLocked) {
+      window.showToast?.("Casa hogar requiere un plan de pago. Elige un plan para continuar.");
+      document.getElementById("btnPlans")?.click();
+      return;
+    }
     syncHomeProjectsUrl(true, activeId);
     $("#homeProjectsPanel")?.removeAttribute("hidden");
     $("#homeProjectsPanel")?.classList.remove("hidden");

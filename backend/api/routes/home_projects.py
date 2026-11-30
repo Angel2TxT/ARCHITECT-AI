@@ -44,7 +44,21 @@ from services.home_project_service import (
     _require_project_access,
 )
 
-router = APIRouter(prefix="/api/home-projects", tags=["home-projects"])
+from services.subscription_service import assert_can_use_home_projects
+
+
+def _require_home_access(
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    assert_can_use_home_projects(db, user)
+
+
+router = APIRouter(
+    prefix="/api/home-projects",
+    tags=["home-projects"],
+    dependencies=[Depends(_require_home_access)],
+)
 
 
 class HomeProjectCreate(BaseModel):

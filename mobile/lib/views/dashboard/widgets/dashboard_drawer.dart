@@ -313,26 +313,46 @@ class _DashboardDrawerState extends State<DashboardDrawer> {
                   ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Column(
-                    children: [
-                      _DrawerNavItem(
-                        icon: Icons.home_work_outlined,
-                        label: 'Casa hogar',
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          widget.onStageAdmin();
-                        },
-                      ),
-                      const SizedBox(height: 2),
-                      _DrawerNavItem(
-                        icon: Icons.workspace_premium_outlined,
-                        label: 'Planes',
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          widget.onPlans();
-                        },
-                      ),
-                    ],
+                  child: Builder(
+                    builder: (context) {
+                      final auth = AppServices.instance.authService;
+                      final role = auth.currentUser?.role ?? '';
+                      final slug = auth.subscription?.plan.slug.toLowerCase() ?? 'free';
+                      final isHomeLocked =
+                          role != 'admin' &&
+                          !(auth.subscription?.isUnlimited ?? false) &&
+                          slug == 'free';
+                      return Column(
+                        children: [
+                          _DrawerNavItem(
+                            icon: Icons.home_work_outlined,
+                            label: 'Casa hogar',
+                            locked: isHomeLocked,
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              if (isHomeLocked) {
+                                AppNotifications.info(
+                                  context,
+                                  'Casa hogar requiere un plan de pago. Mejora tu plan para acceder.',
+                                );
+                                widget.onPlans();
+                                return;
+                              }
+                              widget.onStageAdmin();
+                            },
+                          ),
+                          const SizedBox(height: 2),
+                          _DrawerNavItem(
+                            icon: Icons.workspace_premium_outlined,
+                            label: 'Planes',
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              widget.onPlans();
+                            },
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 Padding(
@@ -724,15 +744,19 @@ class _DrawerNavItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.locked = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
     final tokens = ArchitectThemeTokens.of(context);
+    final mutedColor = tokens.textSecondary.withValues(alpha: 0.45);
+    final fgColor = locked ? mutedColor : tokens.textPrimary;
 
     return Semantics(
       button: true,
@@ -751,7 +775,7 @@ class _DrawerNavItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               child: Row(
                 children: [
-                  Icon(icon, color: tokens.textPrimary, size: 20),
+                  Icon(icon, color: fgColor, size: 20),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -759,16 +783,16 @@ class _DrawerNavItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ArchitectThemeTokens.appleDisplay(
-                        color: tokens.textPrimary,
+                        color: fgColor,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                   Icon(
-                    Icons.chevron_right_rounded,
-                    color: tokens.textSecondary,
-                    size: 18,
+                    locked ? Icons.lock_outline_rounded : Icons.chevron_right_rounded,
+                    color: locked ? mutedColor : tokens.textSecondary,
+                    size: locked ? 16 : 18,
                   ),
                 ],
               ),
