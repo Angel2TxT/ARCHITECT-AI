@@ -1,5 +1,5 @@
 /* Service worker ARCHITECT — PWA + shell offline para Casa hogar. */
-const CACHE_NAME = "architect-pwa-v27";
+const CACHE_NAME = "architect-pwa-v28";
 const PRECACHE = [
   "/",
   "/legacy-app",
@@ -9,7 +9,7 @@ const PRECACHE = [
   "/static/pwa.js?v=4",
   "/static/offline-store.js?v=1",
   "/static/auth.js?v=37",
-  "/static/home-projects.js?v=67",
+  "/static/home-projects.js?v=68",
   "/static/style.css?v=189",
   "/static/dialogs.js?v=6",
   "/static/fonts/inter.css",

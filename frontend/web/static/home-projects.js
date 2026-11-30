@@ -2152,7 +2152,16 @@
           ${
             editable
               ? `<div class="home-notes-actions">
-                  <button type="button" class="btn-secondary home-notes-btn-secondary" id="btnMarkInProgress"><span class="hp-btn-full">Marcar en curso</span><span class="hp-btn-short">En curso</span></button>
+                  ${
+                    stage.status === "in_progress"
+                      ? `<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold" title="Esta etapa ya está en curso">
+                          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true"></span>
+                          <span>Etapa en curso</span>
+                        </div>`
+                      : stage.status !== "completed"
+                      ? `<button type="button" class="btn-secondary home-notes-btn-secondary" id="btnMarkInProgress"><span class="hp-btn-full">Marcar en curso</span><span class="hp-btn-short">En curso</span></button>`
+                      : ""
+                  }
                   <button type="button" class="btn-primary home-notes-btn-primary" id="btnSaveStage"><span class="hp-btn-full">Guardar notas</span><span class="hp-btn-short">Guardar</span></button>
                   ${
                     stageReopenable && stage.status === "completed"
@@ -2297,8 +2306,13 @@
     }
 
     bindClick("#btnSaveStage", () => saveStage(project.id, stage.stage_number));
-    bindClick("#btnMarkInProgress", () =>
-      patchStage(project.id, stage.stage_number, { status: "in_progress" }));
+    bindClick("#btnMarkInProgress", () => {
+      if (stage.status === "in_progress") {
+        window.showToast?.("Esta etapa ya se encuentra en curso", { variant: "info" });
+        return;
+      }
+      patchStage(project.id, stage.stage_number, { status: "in_progress" });
+    });
     bindClick("#btnBackToIA", () => {
       if (typeof window.goToWorkspace === "function") window.goToWorkspace();
       else close();
@@ -2833,12 +2847,16 @@
     await persistProjectsCache();
     renderList();
     renderDetail(projects[idx]);
-    if (payload.reopen_reason) {
-      window.showToast?.("Etapa reabierta");
+    if (payload.status === "in_progress") {
+      window.showToast?.("Etapa marcada en curso correctamente", { variant: "success" });
+    } else if (payload.reopen_reason) {
+      window.showToast?.("Etapa reabierta", { variant: "success" });
     } else if (payload.analysis_id !== undefined) {
       window.showToast?.(payload.analysis_id ? "Análisis vinculado" : "Análisis desvinculado");
     } else if (payload.notes !== undefined) {
-      window.showToast?.("Notas guardadas");
+      window.showToast?.("Notas guardadas", { variant: "success" });
+    } else {
+      window.showToast?.("Etapa actualizada", { variant: "success" });
     }
   }
 
