@@ -80,7 +80,7 @@ class _SplashViewState extends State<SplashView>
   void _initAnimation() {
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 5000),
+      duration: const Duration(milliseconds: 2400),
     );
 
     // Fase 1: Líneas técnicas CAD (0.0s - 0.4s)
@@ -232,7 +232,7 @@ class _SplashViewState extends State<SplashView>
     if (_animController.isCompleted && _bootstrapFinished) {
       _waitingToNavigate = true;
       // Breve pausa para apreciar el logotipo y la marca totalmente terminados
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
       if (!mounted || _navigating) return;
 
       final status = _controller.status;
@@ -298,18 +298,38 @@ class _SplashViewState extends State<SplashView>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          if (_controller.status == SplashStatus.serverError &&
-              _animController.isCompleted) {
-            return _serverErrorContent();
+    return GestureDetector(
+      onTap: () {
+        if (_bootstrapFinished && !_navigating) {
+          final s = _controller.status;
+          if (s == SplashStatus.readyDashboard) {
+            _goTo(const DashboardView());
+          } else if (s == SplashStatus.readyVerifyEmail &&
+              (_controller.pendingVerificationEmail?.isNotEmpty ?? false)) {
+            _goTo(
+              VerifyEmailView(
+                email: _controller.pendingVerificationEmail!,
+                initialCooldownSeconds: 0,
+              ),
+            );
+          } else if (s == SplashStatus.readyLogin) {
+            _goTo(const LoginView());
           }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            if (_controller.status == SplashStatus.serverError &&
+                _animController.isCompleted) {
+              return _serverErrorContent();
+            }
 
-          return _animatedSplashContent();
-        },
+            return _animatedSplashContent();
+          },
+        ),
       ),
     );
   }

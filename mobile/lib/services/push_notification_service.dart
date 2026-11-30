@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -46,13 +47,21 @@ class PushNotificationService {
       sound: true,
     );
 
-    final settings = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
+    unawaited(
+      Future<void>.delayed(const Duration(milliseconds: 2000), () async {
+        try {
+          final settings = await _messaging.requestPermission(
+            alert: true,
+            badge: true,
+            sound: true,
+            provisional: false,
+          );
+          debugPrint('FCM permission: ${settings.authorizationStatus}');
+        } catch (e) {
+          debugPrint('FCM error solicitando permisos: $e');
+        }
+      }),
     );
-    debugPrint('FCM permission: ${settings.authorizationStatus}');
 
     FirebaseMessaging.onMessage.listen(_onForegroundMessage);
     FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationOpen);

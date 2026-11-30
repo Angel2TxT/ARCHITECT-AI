@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:movil_architect/core/network/api_client.dart';
 import 'package:movil_architect/core/storage/secure_storage_service.dart';
@@ -70,7 +72,11 @@ class AppServices {
 
     await apiClient.refreshBaseUrl();
     await themeService.init(settingsStorage);
-    await pushNotificationService.start();
+    unawaited(
+      pushNotificationService.start().catchError(
+        (e) => debugPrint('Push init non-fatal: $e'),
+      ),
+    );
     _initialized = true;
   }
 }

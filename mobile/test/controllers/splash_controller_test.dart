@@ -8,6 +8,7 @@ import 'package:movil_architect/services/push_notification_service.dart';
 
 class FakeAuthService implements AuthService {
   bool tokenExists = false;
+  String? pendingEmail;
 
   bool logoutCalled = false;
   UserModel? updatedUser;
@@ -18,6 +19,9 @@ class FakeAuthService implements AuthService {
 
   @override
   Future<bool> hasToken() async => tokenExists;
+
+  @override
+  Future<String?> pendingVerificationEmail() async => pendingEmail;
 
   @override
   Future<void> logout() async {
@@ -152,6 +156,7 @@ void main() {
 
     test('Transitions to readyLogin when user has no token', () async {
       fakeAuthService.tokenExists = false;
+      fakeAuthService.pendingEmail = null;
 
       final controller = SplashController(
         authService: fakeAuthService,
@@ -162,6 +167,23 @@ void main() {
       await controller.bootstrap();
 
       expect(controller.status, SplashStatus.readyLogin);
+      expect(controller.errorMessage, isNull);
+    });
+
+    test('Transitions to readyVerifyEmail when pending email exists', () async {
+      fakeAuthService.tokenExists = false;
+      fakeAuthService.pendingEmail = 'pending@example.com';
+
+      final controller = SplashController(
+        authService: fakeAuthService,
+        mobileApiService: fakeMobileApiService,
+        pushNotificationService: fakePushService,
+      );
+
+      await controller.bootstrap();
+
+      expect(controller.status, SplashStatus.readyVerifyEmail);
+      expect(controller.pendingVerificationEmail, 'pending@example.com');
       expect(controller.errorMessage, isNull);
     });
 
