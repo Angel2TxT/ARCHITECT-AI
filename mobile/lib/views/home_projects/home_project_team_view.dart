@@ -214,110 +214,18 @@ class HomeProjectTeamView extends StatelessWidget {
   }
 
   Future<void> _invite(BuildContext context) async {
-    final tokens = ArchitectThemeTokens.of(context);
-    final emailController = TextEditingController();
-    var role = 'editor';
-    final confirmed = await showDialog<bool>(
+    final result = await showDialog<({String email, String role})>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setLocal) => AlertDialog(
-          title: const Text('Invitar miembro'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: emailController,
-                autofocus: true,
-                keyboardType: TextInputType.emailAddress,
-                autocorrect: false,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(
-                    RegExp(r'[a-zA-Z0-9@._+-]'),
-                  ),
-                ],
-                style: ArchitectThemeTokens.appleText(
-                  color: tokens.textPrimary,
-                  fontSize: 15,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Correo electrónico',
-                  hintText: 'arquitecto@estudio.com',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                key: ValueKey(role),
-                initialValue: role,
-                decoration: InputDecoration(
-                  labelText: 'Rol',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'editor', child: Text('Editor')),
-                  DropdownMenuItem(value: 'viewer', child: Text('Lectura')),
-                ],
-                onChanged: (value) {
-                  if (value != null) setLocal(() => role = value);
-                },
-              ),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              style: _cancelButtonStyle(dialogContext),
-              child: Text(
-                'Cancelar',
-                style: ArchitectThemeTokens.appleText(
-                  color: Colors.white,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              style: FilledButton.styleFrom(
-                foregroundColor: tokens.primaryActionFg,
-                backgroundColor: tokens.primaryActionBg,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                minimumSize: const Size(0, 42),
-              ),
-              child: Text(
-                'Invitar',
-                style: ArchitectThemeTokens.appleText(
-                  color: tokens.primaryActionFg,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
+      builder: (_) => _InviteMemberDialog(
+        cancelButtonStyle: _cancelButtonStyle(context),
       ),
     );
-    if (confirmed != true || !context.mounted) {
-      emailController.dispose();
-      return;
-    }
+    if (result == null || !context.mounted) return;
+
     final status = await controller.inviteMember(
-      email: emailController.text,
-      role: role,
+      email: result.email,
+      role: result.role,
     );
-    emailController.dispose();
     if (!context.mounted) return;
     final message = status ?? controller.actionError ?? 'No se pudo invitar';
     if (status == null || status == 'Sin permiso para invitar.') {
@@ -773,6 +681,127 @@ class _InviteMemberButtonState extends State<_InviteMemberButton> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _InviteMemberDialog extends StatefulWidget {
+  const _InviteMemberDialog({required this.cancelButtonStyle});
+
+  final ButtonStyle cancelButtonStyle;
+
+  @override
+  State<_InviteMemberDialog> createState() => _InviteMemberDialogState();
+}
+
+class _InviteMemberDialogState extends State<_InviteMemberDialog> {
+  late final TextEditingController _emailController;
+  String _role = 'editor';
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = ArchitectThemeTokens.of(context);
+    return AlertDialog(
+      title: const Text('Invitar miembro'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _emailController,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                RegExp(r'[a-zA-Z0-9@._+-]'),
+              ),
+            ],
+            style: ArchitectThemeTokens.appleText(
+              color: tokens.textPrimary,
+              fontSize: 15,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Correo electrónico',
+              hintText: 'arquitecto@estudio.com',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            key: ValueKey(_role),
+            initialValue: _role,
+            decoration: InputDecoration(
+              labelText: 'Rol',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            items: const [
+              DropdownMenuItem(value: 'editor', child: Text('Editor')),
+              DropdownMenuItem(value: 'viewer', child: Text('Lectura')),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _role = value);
+            },
+          ),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          style: widget.cancelButtonStyle,
+          child: Text(
+            'Cancelar',
+            style: ArchitectThemeTokens.appleText(
+              color: Colors.white,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            (email: _emailController.text, role: _role),
+          ),
+          style: FilledButton.styleFrom(
+            foregroundColor: tokens.primaryActionFg,
+            backgroundColor: tokens.primaryActionBg,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 10,
+            ),
+            minimumSize: const Size(0, 42),
+          ),
+          child: Text(
+            'Invitar',
+            style: ArchitectThemeTokens.appleText(
+              color: tokens.primaryActionFg,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
