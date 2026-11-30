@@ -73,7 +73,7 @@ class HomeProjectService {
   }) async {
     try {
       final response = await _apiClient.dio.post<dynamic>(
-        _base,
+        '/api/mobile/home-projects',
         data: {
           'name': name.trim(),
           'client_name': clientName?.trim() ?? '',
