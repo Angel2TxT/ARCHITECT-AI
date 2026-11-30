@@ -1052,6 +1052,7 @@
     }
     @media (min-width: 640px) {
       .nexus-cta-install { width: auto; }
+    }
 
 
     .legacy-pricing {
@@ -1404,11 +1405,34 @@
         max-width: 100% !important;
         padding: 0.3rem 0.45rem 0.3rem 0.85rem !important;
         height: 3.05rem !important;
+        gap: 0.5rem !important;
+      }
+      .welcome-nav-links {
+        display: none !important;
+      }
+      .welcome-nav-brand {
+        gap: 0.45rem !important;
+        padding-right: 0 !important;
       }
       .welcome-nav-brand-text {
         font-size: 0.74rem !important;
+        letter-spacing: 0.12em !important;
+      }
+      .welcome-nav-brand-icon {
+        height: 1.4rem !important;
+      }
+      .welcome-nav-actions {
+        gap: 0.35rem !important;
       }
       .welcome-nav-login {
+        display: none !important;
+      }
+      .welcome-nav-apk-btn {
+        padding: 0.35rem 0.55rem !important;
+        border-radius: 9999px !important;
+        height: 2.1rem !important;
+      }
+      .welcome-nav-apk-btn .apk-btn-text {
         display: none !important;
       }
       .welcome-nav-cta,
@@ -1476,9 +1500,9 @@
         </a>
       </div>
       <div class="welcome-nav-actions">
-        <a class="welcome-nav-apk-btn flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white/5 border border-white/10 hover:border-emerald-500/40 text-[13px] text-zinc-300 hover:text-emerald-300 transition-colors" href="/api/download/apk" download="ARCHITECT.apk" title="Descargar APK oficial para Android">
+        <a class="welcome-nav-apk-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:border-emerald-500/40 text-[13px] text-zinc-300 hover:text-emerald-300 transition-colors" href="/api/download/apk" download="ARCHITECT.apk" title="Descargar APK oficial para Android">
           <span class="material-symbols-outlined text-[16px] text-emerald-400">android</span>
-          <span>Descargar APK</span>
+          <span class="apk-btn-text">Descargar APK</span>
         </a>
         <a class="welcome-nav-login" href="/login">Ingresar</a>
         <div class="welcome-nav-cta-wrap">
