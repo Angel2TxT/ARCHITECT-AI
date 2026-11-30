@@ -12,7 +12,20 @@
           "package_name": "com.example.movil_architect"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "968207357312-fma580baq3p4rhrd82nir6m8clk9m94u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.movil_architect",
+            "certificate_hash": "28d320beeb6a5b32453e7c554509eb4a3903cf61"
+          }
+        },
+        {
+          "client_id": "968207357312-lfrufvi85n8km0s6de3lqq8107a300b2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBBHhP5B6PRjSvGAI8YPxJCu5pK2lT52J8"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "968207357312-lfrufvi85n8km0s6de3lqq8107a300b2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

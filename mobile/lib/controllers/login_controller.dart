@@ -7,7 +7,7 @@ import 'package:movil_architect/services/auth_service.dart';
 
 class LoginController extends ChangeNotifier {
   LoginController({AuthService? authService})
-      : _authService = authService ?? AppServices.instance.authService;
+    : _authService = authService ?? AppServices.instance.authService;
 
   final AuthService _authService;
 
@@ -47,9 +47,9 @@ class LoginController extends ChangeNotifier {
   }
 
   UserCredentials get credentials => UserCredentials(
-        email: emailController.text,
-        password: passwordController.text,
-      );
+    email: emailController.text,
+    password: passwordController.text,
+  );
 
   Future<bool> login() async {
     final user = credentials;
@@ -67,10 +67,7 @@ class LoginController extends ChangeNotifier {
 
     try {
       await AppServices.instance.apiClient.refreshBaseUrl();
-      await _authService.login(
-        email: user.email,
-        password: user.password,
-      );
+      await _authService.login(email: user.email, password: user.password);
       return !_disposed;
     } on ApiException catch (error) {
       if (error.code == 'EMAIL_NOT_VERIFIED') {
@@ -94,17 +91,8 @@ class LoginController extends ChangeNotifier {
     _notify();
     try {
       await AppServices.instance.apiClient.refreshBaseUrl();
-      if (_authService.googleClientId == null ||
-          _authService.googleClientId!.isEmpty) {
-        await _authService.isGoogleEnabled();
-      }
-      final serverClientId = _authService.googleClientId;
       final googleSignIn = GoogleSignIn(
         scopes: const ['email', 'profile'],
-        serverClientId:
-            (serverClientId != null && serverClientId.isNotEmpty)
-                ? serverClientId
-                : null,
       );
       try {
         await googleSignIn.signOut();
@@ -143,10 +131,7 @@ class LoginController extends ChangeNotifier {
     try {
       await _authService.completeOAuth(accessToken);
       final me = await AppServices.instance.mobileApiService.me();
-      _authService.updateSession(
-        user: me.user,
-        subscription: me.subscription,
-      );
+      _authService.updateSession(user: me.user, subscription: me.subscription);
       return !_disposed;
     } on ApiException catch (error) {
       _errorMessage = error.message;

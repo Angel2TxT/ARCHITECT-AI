@@ -22,7 +22,6 @@ secrets/*
 !secrets/.gitkeep
 !secrets/README.md
 *-firebase-adminsdk-*.json
-google-services.json
 .env.env
 .hyperframes/
 **/.hyperframes/
