@@ -4970,11 +4970,66 @@ body.chat-active .main-content::before {
   }
 
   body:not(.sidebar-collapsed) .sidebar {
+    width: min(18rem, 88vw) !important;
+    max-width: 88vw !important;
+    padding-top: max(0.65rem, env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: max(0.65rem, env(safe-area-inset-bottom, 0px)) !important;
     box-shadow: 8px 0 32px rgba(0, 0, 0, 0.12);
   }
 
   html.dark body:not(.sidebar-collapsed) .sidebar {
     box-shadow: 8px 0 32px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Sidebar móvil optimizado para dar prioridad al listado de chats */
+  .sidebar-main-nav .nav-item {
+    padding: 0.38rem 0.65rem !important;
+    font-size: 0.8125rem !important;
+  }
+
+  .sidebar-main-nav .nav-item .material-symbols-outlined {
+    font-size: 1.15rem !important;
+  }
+
+  .sidebar-chats {
+    flex: 1 1 auto !important;
+    min-height: 180px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  .chat-list {
+    flex: 1 1 auto !important;
+    min-height: 140px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .chat-item {
+    margin-bottom: 4px !important;
+    border-radius: 10px !important;
+  }
+
+  .chat-swipe-row {
+    min-height: 2.6rem !important;
+  }
+
+  .chat-swipe-content {
+    border-radius: 10px !important;
+  }
+
+  .chat-swipe-main {
+    padding: 0.45rem 0.65rem !important;
+  }
+
+  .chat-name {
+    font-size: 0.8rem !important;
+  }
+
+  .chat-meta {
+    font-size: 0.66rem !important;
   }
 
   /* Mobile Top App Bar (con Safe Area Insets para iPhone) */
