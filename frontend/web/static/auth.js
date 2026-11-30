@@ -357,11 +357,18 @@ if (document.getElementById("loginForm")) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        err.textContent = formatApiError(data, "Error al iniciar sesión");
-        err.classList.remove("hidden");
         delete document.body.dataset.authBusy;
         hideAppLoader();
         setAuthFormLoading(form, false);
+        const detail = data.detail;
+        if (detail && typeof detail === "object" && detail.code === "EMAIL_NOT_VERIFIED") {
+          const emailVal = document.getElementById("loginEmail").value.trim();
+          startEmailVerification(emailVal, detail.expires_in_seconds, detail.resend_available_in_seconds);
+          window.showToast?.("Tu correo requiere verificación", { variant: "warning" });
+          return;
+        }
+        err.textContent = formatApiError(data, "Error al iniciar sesión");
+        err.classList.remove("hidden");
         return;
       }
       setSession(data);
@@ -405,6 +412,21 @@ if (document.getElementById("loginForm")) {
         setAuthFormLoading(form, false);
         return;
       }
+      delete document.body.dataset.authBusy;
+      hideAppLoader();
+      setAuthFormLoading(form, false);
+
+      if (data.requires_verification) {
+        const regEmail = document.getElementById("regEmail").value.trim();
+        startEmailVerification(
+          regEmail,
+          data.verification_expires_in_seconds,
+          data.verification_cooldown_seconds
+        );
+        window.showToast?.("Código de verificación enviado a tu correo", { variant: "info" });
+        return;
+      }
+
       setSession(data);
       const checkoutRedirect = await applySelectedPlan(data.access_token);
       if (checkoutRedirect) return;
@@ -454,10 +476,60 @@ function initAuthPageUi() {
     .catch(() => {});
 }
 
+let pendingVerificationEmail = "";
+let resendTimerInterval = null;
+
+function startResendCountdown(seconds) {
+  const btn = document.getElementById("btnResendVerification");
+  const timerSpan = document.getElementById("resendTimer");
+  if (!btn || !timerSpan) return;
+
+  if (resendTimerInterval) clearInterval(resendTimerInterval);
+
+  let remaining = Number(seconds) || 60;
+  if (remaining <= 0) {
+    btn.disabled = false;
+    timerSpan.textContent = "";
+    return;
+  }
+
+  btn.disabled = true;
+  timerSpan.textContent = `(${remaining}s)`;
+
+  resendTimerInterval = setInterval(() => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      clearInterval(resendTimerInterval);
+      resendTimerInterval = null;
+      btn.disabled = false;
+      timerSpan.textContent = "";
+    } else {
+      timerSpan.textContent = `(${remaining}s)`;
+    }
+  }, 1000);
+}
+
+function startEmailVerification(email, expiresIn, cooldown) {
+  pendingVerificationEmail = email;
+  const display = document.getElementById("verifyEmailDisplay");
+  if (display) display.textContent = email;
+
+  const codeInput = document.getElementById("verifyCode");
+  if (codeInput) codeInput.value = "";
+
+  document.getElementById("verifyError")?.classList.add("hidden");
+  document.getElementById("verifySuccess")?.classList.add("hidden");
+
+  setAuthView("verify");
+  startResendCountdown(cooldown || 60);
+  setTimeout(() => codeInput?.focus(), 150);
+}
+
 function setAuthView(mode) {
   const main = document.getElementById("authMainViews");
   const forgot = document.getElementById("authForgotView");
   const reset = document.getElementById("authResetView");
+  const verify = document.getElementById("authVerifyView");
   const title = document.getElementById("authViewTitle");
   const subtitle = document.getElementById("authViewSubtitle");
   const tabs = document.getElementById("authTabs");
@@ -465,6 +537,7 @@ function setAuthView(mode) {
   main?.classList.toggle("hidden", mode !== "main");
   forgot?.classList.toggle("hidden", mode !== "forgot");
   reset?.classList.toggle("hidden", mode !== "reset");
+  verify?.classList.toggle("hidden", mode !== "verify");
   tabs?.classList.toggle("hidden", mode !== "main");
 
   if (mode === "forgot") {
@@ -473,6 +546,9 @@ function setAuthView(mode) {
   } else if (mode === "reset") {
     if (title) title.textContent = "Nueva contraseña";
     if (subtitle) subtitle.textContent = "El enlace expira en 1 hora";
+  } else if (mode === "verify") {
+    if (title) title.textContent = "Verifica tu correo";
+    if (subtitle) subtitle.textContent = "Ingresa el código que te enviamos para entrar";
   } else {
     if (title) title.textContent = "Accede a tu cuenta";
     if (subtitle) subtitle.textContent = "Revisa planos con IA y normativa de referencia";
@@ -482,6 +558,100 @@ function setAuthView(mode) {
 function initForgotResetViews() {
   const params = new URLSearchParams(window.location.search);
   const resetToken = params.get("reset");
+
+  document.getElementById("verifyForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const err = document.getElementById("verifyError");
+    const ok = document.getElementById("verifySuccess");
+    const code = document.getElementById("verifyCode")?.value?.trim();
+    err?.classList.add("hidden");
+    ok?.classList.add("hidden");
+
+    if (!code || code.length !== 6) {
+      if (err) {
+        err.textContent = "El código debe tener exactamente 6 dígitos.";
+        err.classList.remove("hidden");
+      }
+      return;
+    }
+
+    setAuthFormLoading(form, true);
+    showAppLoader("Verificando código…");
+    try {
+      const res = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingVerificationEmail, code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAuthFormLoading(form, false);
+        hideAppLoader();
+        if (err) {
+          err.textContent = formatApiError(data, "Código inválido o expirado");
+          err.classList.remove("hidden");
+        }
+        return;
+      }
+      setSession(data);
+      const checkoutRedirect = await applySelectedPlan(data.access_token);
+      if (checkoutRedirect) return;
+      showAppLoader("¡Cuenta verificada! Entrando…");
+      window.showToast?.("¡Correo verificado con éxito!", { variant: "success" });
+      postAuthRedirect();
+    } catch {
+      setAuthFormLoading(form, false);
+      hideAppLoader();
+      if (err) {
+        err.textContent = "No se pudo conectar con el servidor.";
+        err.classList.remove("hidden");
+      }
+    }
+  });
+
+  document.getElementById("btnResendVerification")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btnResendVerification");
+    if (btn.disabled) return;
+    const err = document.getElementById("verifyError");
+    const ok = document.getElementById("verifySuccess");
+    err?.classList.add("hidden");
+    ok?.classList.add("hidden");
+
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingVerificationEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        btn.disabled = false;
+        if (err) {
+          err.textContent = formatApiError(data, "No se pudo reenviar el código");
+          err.classList.remove("hidden");
+        }
+        return;
+      }
+      if (ok) {
+        ok.textContent = "Nuevo código enviado. Revisa tu bandeja de entrada o spam.";
+        ok.classList.remove("hidden");
+      }
+      window.showToast?.("Nuevo código enviado", { variant: "info" });
+      startResendCountdown(data.cooldown_seconds || 60);
+    } catch {
+      btn.disabled = false;
+      if (err) {
+        err.textContent = "Error al solicitar reenvío.";
+        err.classList.remove("hidden");
+      }
+    }
+  });
+
+  document.getElementById("btnBackFromVerify")?.addEventListener("click", () => {
+    setAuthView("main");
+  });
 
   document.getElementById("btnForgotPassword")?.addEventListener("click", () => {
     document.getElementById("forgotError")?.classList.add("hidden");

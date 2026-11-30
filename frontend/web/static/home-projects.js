@@ -526,15 +526,20 @@
           .join("")
       : "";
 
-    if (!items) return "";
-
     return `
       <div class="home-comments-history">
         <div class="home-comments-head">
           <span class="home-panel-heading">Historial de Revisiones</span>
           <span class="home-comments-count-pill">${sec.comments_count ?? comments.length}</span>
         </div>
-        <ul class="home-comment-list">${items}</ul>
+        ${items ? `<ul class="home-comment-list">${items}</ul>` : ""}
+        ${canEdit(project) ? `
+        <div class="home-comment-composer mt-3">
+          <textarea class="home-comment-input w-full rounded-lg border p-2 text-xs" rows="2" maxlength="4000" placeholder="Escribe un comentario en este apartado…" data-section-id="${sec.id}"></textarea>
+          <div class="flex justify-end mt-1.5">
+            <button type="button" class="btn-primary text-xs py-1.5 px-3 rounded-lg home-comment-submit-btn font-medium cursor-pointer" data-section-id="${sec.id}" disabled>Publicar comentario</button>
+          </div>
+        </div>` : ""}
       </div>`;
   }
 
@@ -2625,6 +2630,26 @@
       btn.onclick = () => loadSectionComments(project.id, Number(btn.dataset.sectionId));
     });
 
+    detail.querySelectorAll(".home-comment-composer").forEach((comp) => {
+      const textarea = comp.querySelector(".home-comment-input");
+      const submitBtn = comp.querySelector(".home-comment-submit-btn");
+      if (!textarea || !submitBtn) return;
+      textarea.addEventListener("input", () => {
+        submitBtn.disabled = !textarea.value.trim();
+      });
+      submitBtn.onclick = async () => {
+        const text = textarea.value.trim();
+        if (!text) {
+          window.showToast?.("Escribe un comentario antes de publicar");
+          textarea.focus();
+          return;
+        }
+        const sectionId = Number(submitBtn.dataset.sectionId);
+        submitBtn.disabled = true;
+        await addComment(project.id, sectionId, text);
+      };
+    });
+
     detail.querySelectorAll(".home-section-review-submit").forEach((btn) => {
       btn.onclick = () => {
         const sectionId = Number(btn.dataset.sectionId);
@@ -2633,6 +2658,17 @@
         const commentEl = card?.querySelector(".home-section-review-comment");
         const status = statusSel?.value || "in_progress";
         const reviewComment = (commentEl?.value || "").trim();
+
+        const stage = (project.stages || []).find((s) => (s.sections || []).some((x) => x.id === sectionId));
+        const currentSec = (stage?.sections || []).find((x) => x.id === sectionId);
+        const statusUnchanged = currentSec && currentSec.status === status;
+
+        if (statusUnchanged && !reviewComment) {
+          window.showToast?.("Escribe una observación o selecciona una acción para el dictamen");
+          commentEl?.focus();
+          return;
+        }
+
         if (
           (status === "needs_details" || status === "needs_correction") &&
           !reviewComment
@@ -2956,9 +2992,14 @@
   }
 
   async function addComment(projectId, sectionId, body) {
+    const text = (body || "").trim();
+    if (!text) {
+      window.showToast?.("El comentario no puede estar vacío");
+      return;
+    }
     const res = await PlanoAuth.apiFetch(
       `/api/home-projects/${encodeURIComponent(projectId)}/sections/${sectionId}/comments`,
-      { method: "POST", body: JSON.stringify({ body }) }
+      { method: "POST", body: JSON.stringify({ body: text }) }
     );
     const data = await res.json();
     if (!res.ok) {

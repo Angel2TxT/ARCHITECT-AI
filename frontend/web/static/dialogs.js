@@ -248,6 +248,24 @@
     return { message, duration: TOAST_DEFAULT_MS };
   }
 
+  function getActiveModal() {
+    try {
+      const openDialogs = Array.from(document.querySelectorAll("dialog[open]"));
+      if (openDialogs.length) {
+        return openDialogs[openDialogs.length - 1];
+      }
+      const openOverlays = Array.from(
+        document.querySelectorAll(
+          ".modal:not(.hidden):not([style*='display: none']), [role='dialog']:not(.hidden):not([style*='display: none'])"
+        )
+      );
+      if (openOverlays.length) {
+        return openOverlays[openOverlays.length - 1];
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function ensureToastHost() {
     let host = document.getElementById("toast-host");
     if (!host) {
@@ -267,11 +285,27 @@
         document.body.appendChild(host);
       }
     }
-    if (host.parentElement !== document.body) {
-      document.body.appendChild(host);
+    const targetParent = getActiveModal() || document.body;
+    if (host.parentElement !== targetParent) {
+      targetParent.appendChild(host);
     }
     return host;
   }
+
+  // Reasociar el contenedor de toasts al cerrar un diálogo
+  document.addEventListener(
+    "close",
+    (e) => {
+      if (e.target && e.target.tagName === "DIALOG") {
+        const host = document.getElementById("toast-host");
+        if (host && host.parentElement === e.target) {
+          const next = getActiveModal();
+          (next || document.body).appendChild(host);
+        }
+      }
+    },
+    true
+  );
 
   function revealToastCard(card) {
     card.classList.add("is-visible");
