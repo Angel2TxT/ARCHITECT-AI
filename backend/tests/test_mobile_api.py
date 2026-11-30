@@ -90,6 +90,15 @@ def test_mobile_app_blocks_free_and_starter_allows_pro_enterprise(monkeypatch):
     subscription_service.assert_can_use_mobile_app(None, admin_user)
 
 
+def test_google_enabled_endpoint():
+    client = TestClient(app)
+    response = client.get("/api/auth/google/enabled")
+    assert response.status_code == 200
+    payload = response.json()
+    assert "enabled" in payload
+    assert "client_id" in payload
+
+
 def test_mobile_google_login_requires_valid_body():
     client = TestClient(app)
     response = client.post("/api/mobile/google-login", json={"id_token": "short"})
