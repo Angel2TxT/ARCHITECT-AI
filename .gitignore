@@ -17,6 +17,7 @@ backend/.env
 frontend/node_modules/
 frontend/dist/
 *.zip
+*.apk
 secrets/*
 !secrets/.gitkeep
 !secrets/README.md
